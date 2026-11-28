@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<node>
+  <interface name="org.freedesktop.portal.ScreenCast">
+    <method name="CreateSession">
+      <arg name="options" type="a{sv}" direction="in"/>
+      <arg name="handle" type="o" direction="out"/>
+    </method>
+    <method name="SelectSources">
+      <arg name="session_handle" type="o" direction="in"/>
+      <arg name="options" type="a{sv}" direction="in"/>
+      <arg name="handle" type="o" direction="out"/>
+    </method>
+    <method name="Start">
+      <arg name="session_handle" type="o" direction="in"/>
+      <arg name="parent_window" type="s" direction="in"/>
+      <arg name="options" type="a{sv}" direction="in"/>
+      <arg name="handle" type="o" direction="out"/>
+    </method>
+    <method name="OpenPipeWireRemote">
+        <arg name="session_handle" type="o" direction="in"/>
+        <arg name="options" type="a{sv}" direction="in"/>
+        <arg name="fd" type="h" direction="out"/>
+    </method>
+  </interface>
+  <interface name="org.freedesktop.portal.Request">
+    <signal name="Response">
+      <arg name="response" type="u"/>
+      <arg name="results" type="a{sv}"/>
+    </signal>
+  </interface>
+  <interface name="org.freedesktop.portal.Session">
+    <method name="Close"/>
+  </interface>
+</node>
+

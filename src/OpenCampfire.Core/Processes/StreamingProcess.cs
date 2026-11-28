@@ -6,10 +6,7 @@ using OpenCampfire.Helpers;
 
 namespace OpenCampfire.Processes;
 
-public sealed class StreamingProcess(
-    DiscordClient discordClient,
-    NATOptions natOptions,
-    LocalhostOptions localhostOptions)
+public sealed class StreamingProcess(DiscordClient discordClient, NATOptions natOptions, LocalhostOptions localhostOptions)
 {
     private readonly NATAdapter natAdapter = new(natOptions);
 

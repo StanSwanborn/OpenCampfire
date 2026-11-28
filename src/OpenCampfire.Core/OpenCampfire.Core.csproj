@@ -15,15 +15,17 @@
     <PackageReference Include="Microsoft.Extensions.Options" Version="10.0.11" />
     <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="10.0.11" />
     <PackageReference Include="SIPSorcery" Version="10.0.16" />
+    <PackageReference Include="Tmds.DBus.Generator" Version="0.95.3" />
+    <PackageReference Include="Tmds.DBus.Protocol" Version="0.95.2" />
   </ItemGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="Configuration\opencampfire-configuration.json" />
+    <AdditionalFiles Include="App_Data/Linux/dbus-xml/ScreenCast.xml" Namespace="XdgPortal.DBus" DBusGeneratorMode="Proxy" Visibility="internal" />
+  </ItemGroup>
 
-<ItemGroup>
-  <EmbeddedResource Include="Configuration\opencampfire-configuration.json" />
-</ItemGroup>
-
-<ItemGroup>
-  <InternalsVisibleTo Include="OpenCampfire.Core.Tests" />
-</ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="OpenCampfire.Core.Tests" />
+  </ItemGroup>
 
 </Project>
