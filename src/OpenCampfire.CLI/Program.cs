@@ -1,68 +1,109 @@
-﻿using Microsoft.Extensions.DependencyInjection;
-using OpenCampfire.Abstractions.Interfaces;
-using Microsoft.Extensions.Configuration;
-using OpenCampfire.Core.Extensions;
-using Microsoft.Extensions.Hosting;
-using Discord.Social.CSharp.Sdk;
-using OpenCampfire.Services;
-using OpenCampfire.Options;
-using OpenCampfire.Stores;
+using System.Net.Http.Json;
+using OpenCampfire.Contracts;
 
-HostApplicationBuilder builder = Host.CreateApplicationBuilder(args);
-builder.Configuration.AddOpenCampfireConfiguration();
-
-builder.Services
-    .AddOptions<DiscordOptions>()
-    .Bind(builder.Configuration.GetSection("Discord"));
-
-builder.Services
-    .AddOptions<NATOptions>()
-    .Bind(builder.Configuration.GetSection("NAT"));
-
-builder.Services
-    .AddOptions<LocalhostOptions>()
-    .Bind(builder.Configuration.GetSection("Localhost"));
-
-builder.Services.AddSingleton<DiscordClient>();
-builder.Services.AddSingleton<IAuthorizationTokenStore, FileAuthorizationTokenStore>();
-builder.Services.AddSingleton<IOpenCampfireDiscordService, OpenCampfireDiscordService>();
-
-using IHost host = builder.Build();
-IOpenCampfireDiscordService openCampfireService = host.Services.GetRequiredService<IOpenCampfireDiscordService>();
-
-// OpenCampfire Commands
-Dictionary<string, Func<Task>> commands = new()
+using HttpClient client = new()
 {
-    ["stream start"] = openCampfireService.StartStreamingAsync,
-    ["exit"] = openCampfireService.DisposeAsync
+    BaseAddress = OpenCampfireApiDefaults.BaseAddress
 };
 
-await openCampfireService.AuthorizeAsync();
-await openCampfireService.ConnectToDiscordAsync();
-
-// Open thread for RunCallbacks pump.
-Task callbackTask = Task.Run(async () =>
+while (true)
 {
-    while (true)
+    OpenCampfireStatusResponse? status = await GetStatusAsync(client);
+    bool connected = status?.Connected == true;
+
+    if (status is null)
     {
-        await openCampfireService.RunCallbacksAsync();
-        await Task.Delay(10);
+        Console.WriteLine("OpenCampfire.App is unavailable. Start the app, then retry.");
     }
-});
-
-// Open thread for user input and command execution.
-Task inputTask = Task.Run(async () =>
-{
-    while (true)
+    else if (!string.IsNullOrWhiteSpace(status.LastError))
     {
-        string? input = await Console.In.ReadLineAsync();
+        Console.WriteLine($"Last error: {status.LastError}");
+    }
 
-        if (input is not null &&
-            commands.TryGetValue(input, out Func<Task>? command))
+    string commands = status is null
+        ? "start, exit"
+        : string.Join(", ", status.AvailableCommands.Append("exit"));
+
+    Console.WriteLine(connected
+        ? $"Connected. Commands: {commands}"
+        : $"Disconnected. Commands: {commands}");
+    Console.Write($"OpenCampfire [{(connected ? "✓" : "✗")}] > ");
+
+    string? input = await Console.In.ReadLineAsync();
+    if (input is null)
+        return;
+
+    input = input.Trim();
+    if (input.Equals("exit", StringComparison.OrdinalIgnoreCase))
+        return;
+
+    if (!connected && input.Equals("start", StringComparison.OrdinalIgnoreCase))
+    {
+        await SendCommandAsync(client, "/api/discord/start");
+        continue;
+    }
+
+    if (connected && input.Equals("stream start", StringComparison.OrdinalIgnoreCase))
+    {
+        await SendCommandAsync(client, "/api/stream/start");
+        continue;
+    }
+
+    if (connected && input.Equals("stream stop", StringComparison.OrdinalIgnoreCase))
+    {
+        await SendCommandAsync(client, "/api/stream/stop");
+        continue;
+    }
+
+    Console.WriteLine($"Unknown command. Available commands: {commands}.");
+}
+
+static async Task<OpenCampfireStatusResponse?> GetStatusAsync(HttpClient client)
+{
+    try
+    {
+        return await client.GetFromJsonAsync<OpenCampfireStatusResponse>("/api/status");
+    }
+    catch (HttpRequestException)
+    {
+        return null;
+    }
+}
+
+static async Task SendCommandAsync(HttpClient client, string path)
+{
+    try
+    {
+        using HttpResponseMessage response = await client.PostAsync(path, content: null);
+
+        if (!response.IsSuccessStatusCode)
         {
-            await command();
-        }
-    }
-});
+            OpenCampfireApiErrorResponse? error =
+                await response.Content.ReadFromJsonAsync<OpenCampfireApiErrorResponse>();
 
-await Task.WhenAll(callbackTask, inputTask);
+            Console.Error.WriteLine(
+                error?.Detail ?? $"OpenCampfire.App returned HTTP {(int)response.StatusCode}.");
+            return;
+        }
+
+        if (path == "/api/discord/start")
+        {
+            OpenCampfireStatusResponse? status =
+                await response.Content.ReadFromJsonAsync<OpenCampfireStatusResponse>();
+
+            Console.WriteLine(status?.Connected == true
+                ? "Connected to Discord."
+                : "Discord connection attempt finished.");
+            return;
+        }
+
+        OpenCampfireOperationResponse? result =
+            await response.Content.ReadFromJsonAsync<OpenCampfireOperationResponse>();
+        if (result is not null)
+            Console.WriteLine(result.Message);
+    }
+    catch (HttpRequestException)
+    {
+        Console.Error.WriteLine("OpenCampfire.App is unavailable. Start the app, then retry.");
+    }
+}

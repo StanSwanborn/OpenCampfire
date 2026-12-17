@@ -1,8 +1,8 @@
-using OpenCampfire.Abstractions.Models;
+using OpenCampfire.Core.Abstractions.Entities;
 using System.Net;
 using System.Text;
 
-namespace OpenCampfire.Helpers;
+namespace OpenCampfire.Core.Helpers;
 
 internal static class TicketHelper
 {
@@ -14,7 +14,8 @@ internal static class TicketHelper
     public static OpenCampfireTicket UnpackBase64TicketString(string base64Ticket)
     {
         var ticket = Encoding.UTF8.GetString(
-            Convert.FromBase64String(base64Ticket));
+            Convert.FromBase64String(base64Ticket)
+        );
 
         var parts = ticket.Split('|');
 

@@ -3,12 +3,13 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>opencampfire</AssemblyName>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../OpenCampfire.Core/OpenCampfire.Core.csproj" />
+    <ProjectReference Include="../OpenCampfire.Contracts/OpenCampfire.Contracts.csproj" />
   </ItemGroup>
 
 </Project>

@@ -1,6 +1,6 @@
 using Discord.Social.CSharp.Sdk.Authorization;
 
-namespace OpenCampfire.Abstractions.Models;
+namespace OpenCampfire.Core.Abstractions.Entities;
 
 public sealed record AuthorizationToken(string AccessToken, string RefreshToken, AuthorizationTokenType TokenType, DateTimeOffset ExpiresAt, string Scope)
 {

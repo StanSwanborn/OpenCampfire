@@ -37,6 +37,18 @@
         .error {
             color: #ff6b6b;
         }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 0.75rem;
+            margin-top: 1.5rem;
+        }
+
+        button {
+            padding: 0.75rem 1rem;
+            cursor: pointer;
+        }
     </style>
 </head>
 
@@ -44,22 +56,81 @@
     <div class="container">
         <h1>OpenCampfire</h1>
 
+        <p id="status">Loading status...</p>
+        <p id="error" class="error" role="alert"></p>
+        <div id="controls" class="controls"></div>
         <div id="content">
-            Loading stream...
+            <p>Use the controls above to manage OpenCampfire.</p>
         </div>
     </div>
 
     <script>
-        async function loadStream() {
-            const params = new URLSearchParams(window.location.search);
-            const ticket = params.get("ticket");
+        const statusElement = document.getElementById("status");
+        const errorElement = document.getElementById("error");
+        const controlsElement = document.getElementById("controls");
+        const contentElement = document.getElementById("content");
 
-            if (!ticket) {
-                document.getElementById("content").innerHTML =
-                    '<p class="error">No stream ticket provided.</p>';
+        function addButton(label, endpoint) {
+            const button = document.createElement("button");
+            button.textContent = label;
+            button.addEventListener("click", async () => {
+                errorElement.textContent = "";
+                button.disabled = true;
 
-                return;
+                try {
+                    const response = await fetch(endpoint, { method: "POST" });
+                    const result = await response.json();
+
+                    if (!response.ok) {
+                        throw new Error(result.detail || "The command failed.");
+                    }
+
+                    await loadStatus();
+                }
+                catch (error) {
+                    errorElement.textContent = error.message;
+                }
+                finally {
+                    button.disabled = false;
+                }
+            });
+
+            controlsElement.append(button);
+        }
+
+        async function loadStatus() {
+            try {
+                const response = await fetch("/api/status");
+
+                if (!response.ok) {
+                    throw new Error("OpenCampfire status is unavailable.");
+                }
+
+                const status = await response.json();
+                statusElement.textContent = status.connected
+                    ? "Connected to Discord."
+                    : `Disconnected${status.lastError ? `: ${status.lastError}` : "."}`;
+                controlsElement.replaceChildren();
+
+                if (status.connected) {
+                    addButton("Start stream", "/api/stream/start");
+                    addButton("Stop stream", "/api/stream/stop");
+                }
+                else {
+                    addButton("Start / retry Discord connection", "/api/discord/start");
+                }
             }
+            catch (error) {
+                statusElement.textContent = "OpenCampfire status unavailable.";
+                errorElement.textContent = error.message;
+                controlsElement.replaceChildren();
+            }
+        }
+
+        async function loadStreamTicket() {
+            const ticket = new URLSearchParams(window.location.search).get("ticket");
+            if (!ticket)
+                return;
 
             try {
                 const response = await fetch(
@@ -71,25 +142,28 @@
                 }
 
                 const stream = await response.json();
-
-                document.getElementById("content").innerHTML = `
-                    <div class="stream-info">
-                        <p>Endpoint</p>
-                        <div class="value">${stream.endpoint}</div>
-
-                        <p>Port</p>
-                        <div class="value">${stream.port}</div>
-                    </div>
-                `;
+                const panel = document.createElement("div");
+                panel.className = "stream-info";
+                const endpointLabel = document.createElement("p");
+                endpointLabel.textContent = "Endpoint";
+                const endpoint = document.createElement("div");
+                endpoint.className = "value";
+                endpoint.textContent = stream.endpoint;
+                const portLabel = document.createElement("p");
+                portLabel.textContent = "Port";
+                const port = document.createElement("div");
+                port.className = "value";
+                port.textContent = stream.port;
+                panel.append(endpointLabel, endpoint, portLabel, port);
+                contentElement.replaceChildren(panel);
             }
             catch (error) {
-                document.getElementById("content").innerHTML = `
-                    <p class="error">${error.message}</p>
-                `;
+                errorElement.textContent = error.message;
             }
         }
 
-        loadStream();
+        loadStatus();
+        loadStreamTicket();
     </script>
 </body>
 </html>

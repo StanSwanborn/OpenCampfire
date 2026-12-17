@@ -1,5 +1,5 @@
 using System.Net;
-using OpenCampfire.Helpers;
+using OpenCampfire.Core.Helpers;
 using Xunit;
 
 namespace OpenCampfire.Core.Tests.Helpers;

@@ -10,8 +10,6 @@
   <ItemGroup>
     <PackageReference Include="Discord.Social.CSharp.Sdk" Version="0.1.0-alpha.3" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.11" />
-    <PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="10.0.11" />
-    <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.11" />
     <PackageReference Include="Microsoft.Extensions.Options" Version="10.0.11" />
     <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="10.0.11" />
     <PackageReference Include="SIPSorcery" Version="10.0.16" />
@@ -20,7 +18,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="Configuration\opencampfire-configuration.json" />
     <AdditionalFiles Include="App_Data/Linux/dbus-xml/ScreenCast.xml" Namespace="XdgPortal.DBus" DBusGeneratorMode="Proxy" Visibility="internal" />
   </ItemGroup>
 

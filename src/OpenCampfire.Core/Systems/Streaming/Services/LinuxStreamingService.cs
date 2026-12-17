@@ -1,3 +1,4 @@
+using OpenCampfire.Core.Exceptions.Systems;
 using OpenCampfire.Core.Systems.Streaming.Abstractions;
 using OpenCampfire.Core.Systems.Streaming.Helpers;
 
@@ -6,6 +7,12 @@ namespace OpenCampfire.Core.Systems.Streaming.Services;
 public sealed class LinuxStreamingService : IStreamingService
 {
     private static XdgPortal.DBus.Session DBusParentSession { get; set; } = null!;
+
+    public LinuxStreamingService()
+    {
+        if (!OperatingSystem.IsLinux()) // We cannot start the LinuxStreamingService when we are not on Linux.
+            throw new UnsupportedOSException($"The {nameof(LinuxStreamingService)} requires Linux with the XDG ScreenCast portal.");
+    }
 
     public async Task StartAsync(CancellationToken cancellationToken = default)
     {

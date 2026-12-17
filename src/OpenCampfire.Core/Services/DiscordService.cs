@@ -1,30 +1,22 @@
-using OpenCampfire.Abstractions.Interfaces;
+using OpenCampfire.Core.Abstractions.Interfaces;
 using Discord.Social.CSharp.Sdk.Logging;
 using Microsoft.Extensions.Options;
+using OpenCampfire.Core.Processes.Discord;
 using Discord.Social.CSharp.Sdk;
-using OpenCampfire.Processes;
-using OpenCampfire.Options;
+using OpenCampfire.Core.Options;
 
-namespace OpenCampfire.Services;
+namespace OpenCampfire.Core.Services;
 
-public sealed class OpenCampfireDiscordService : IOpenCampfireDiscordService
+public sealed class DiscordService : IDiscordService
 {
     private readonly DiscordClient _discordClient;
     private readonly AuthorizeProcess _authorizeProcess;
-    private readonly StreamingProcess _streamingProcess;
     private bool _disposed;
 
-    public OpenCampfireDiscordService(
-        IOptions<DiscordOptions> discordOptions,
-        IOptions<NATOptions> natOptions,
-        IOptions<LocalhostOptions> localhostOptions,
-        DiscordClient discordClient,
-        IAuthorizationTokenStore tokenStore)
+    public DiscordService(IOptions<DiscordOptions> discordOptions, DiscordClient discordClient, IAuthorizationTokenStore tokenStore)
     {
-        _discordClient  = discordClient;
-
-        _authorizeProcess = new AuthorizeProcess(discordClient, discordOptions.Value, tokenStore);
-        _streamingProcess = new StreamingProcess(discordClient, natOptions.Value, localhostOptions.Value);
+        _discordClient      = discordClient;
+        _authorizeProcess   = new AuthorizeProcess(discordClient, discordOptions.Value, tokenStore);
 
         _discordClient.SetApplicationId(discordOptions.Value.ApplicationId);
 
@@ -45,9 +37,6 @@ public sealed class OpenCampfireDiscordService : IOpenCampfireDiscordService
 
     public async Task RunCallbacksAsync() => 
         _discordClient.RunCallBacks();
-
-    public async Task StartStreamingAsync() => 
-        await _streamingProcess.Execute().ConfigureAwait(false);
 
     public async Task DisposeAsync() => 
         this.Dispose();

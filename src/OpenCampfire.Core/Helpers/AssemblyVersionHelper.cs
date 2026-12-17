@@ -1,4 +1,4 @@
-namespace OpenCampfire.Helpers;
+namespace OpenCampfire.Core.Helpers;
 
 public static class AssemblyVersionHelper
 {

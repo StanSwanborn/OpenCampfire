@@ -1,12 +1,12 @@
+using OpenCampfire.Core.Abstractions.Interfaces;
 using Discord.Social.CSharp.Sdk.Authorization;
+using OpenCampfire.Core.Abstractions.Entities;
 using Discord.Social.CSharp.Sdk.Extensions;
-using OpenCampfire.Abstractions.Interfaces;
-using OpenCampfire.Abstractions.Models;
+using OpenCampfire.Core.Exceptions;
 using Discord.Social.CSharp.Sdk;
-using OpenCampfire.Exceptions;
-using OpenCampfire.Options;
+using OpenCampfire.Core.Options;
 
-namespace OpenCampfire.Processes;
+namespace OpenCampfire.Core.Processes.Discord;
 
 public sealed class AuthorizeProcess(DiscordClient discordClient, DiscordOptions discordOptions, IAuthorizationTokenStore tokenStore)
 {

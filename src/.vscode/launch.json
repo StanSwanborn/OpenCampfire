@@ -5,14 +5,28 @@
     "version": "0.2.0",
     "configurations": [
         {
-            "name": ".NET Core Launch (console)",
+            "name": "OpenCampfire.App",
             "type": "coreclr",
             "request": "launch",
             "preLaunchTask": "build",
-            "program": "${workspaceFolder}/bin/Debug/net10.0/OpenCampfire.dll",
+            "program": "${workspaceFolder}/OpenCampfire.App/bin/Debug/net10.0/OpenCampfire.App.dll",
             "args": [],
-            "cwd": "${workspaceFolder}",
-            "console": "internalConsole",
+            "cwd": "${workspaceFolder}/OpenCampfire.App",
+            "env": {
+                "ASPNETCORE_ENVIRONMENT": "Development"
+            },
+            "console": "integratedTerminal",
+            "stopAtEntry": false
+        },
+        {
+            "name": "opencampfire CLI",
+            "type": "coreclr",
+            "request": "launch",
+            "preLaunchTask": "build-cli",
+            "program": "${workspaceFolder}/OpenCampfire.CLI/bin/Debug/net10.0/opencampfire.dll",
+            "args": [],
+            "cwd": "${workspaceFolder}/OpenCampfire.CLI",
+            "console": "integratedTerminal",
             "stopAtEntry": false
         },
         {

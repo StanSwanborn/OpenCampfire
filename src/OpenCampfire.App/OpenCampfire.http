@@ -1,0 +1,16 @@
+@baseUrl = http://127.0.0.1:46150
+
+### Get application status
+GET {{baseUrl}}/api/status
+
+### Retry the Discord connection
+POST {{baseUrl}}/api/discord/start
+
+### Start streaming
+POST {{baseUrl}}/api/stream/start
+
+### Stop streaming
+POST {{baseUrl}}/api/stream/stop
+
+### Resolve a stream ticket
+GET {{baseUrl}}/api/stream/resolve?ticket=invalid

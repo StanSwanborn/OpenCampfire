@@ -1,6 +1,6 @@
-using OpenCampfire.Abstractions.Models;
+using OpenCampfire.Core.Abstractions.Entities;
 
-namespace OpenCampfire.Abstractions.Interfaces;
+namespace OpenCampfire.Core.Abstractions.Interfaces;
 
 public interface IAuthorizationTokenStore
 {

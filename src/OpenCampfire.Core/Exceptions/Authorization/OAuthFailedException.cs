@@ -1,4 +1,4 @@
-namespace OpenCampfire.Exceptions;
+namespace OpenCampfire.Core.Exceptions;
 
 public class OAuthFailedException : Exception
 {

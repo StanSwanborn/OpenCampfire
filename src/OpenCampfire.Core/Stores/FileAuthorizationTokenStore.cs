@@ -1,10 +1,10 @@
-using OpenCampfire.Abstractions.Interfaces;
-using OpenCampfire.Abstractions.Models;
+using OpenCampfire.Core.Abstractions.Interfaces;
+using OpenCampfire.Core.Abstractions.Entities;
 using Microsoft.Extensions.Options;
-using OpenCampfire.Options;
+using OpenCampfire.Core.Options;
 using System.Text.Json;
 
-namespace OpenCampfire.Stores;
+namespace OpenCampfire.Core.Stores;
 
 public sealed class FileAuthorizationTokenStore : IAuthorizationTokenStore
 {

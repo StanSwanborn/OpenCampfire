@@ -1,0 +1,12 @@
+[Unit]
+Description=OpenCampfire local control service
+
+[Service]
+Type=simple
+WorkingDirectory=%h/.local/lib/opencampfire/app
+ExecStart=%h/.local/lib/opencampfire/app/OpenCampfire.App
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

@@ -1,17 +1,19 @@
-using OpenCampfire.Options;
+using OpenCampfire.Core.Options;
 using SIPSorcery.Net;
 using System.Net;
 
-namespace OpenCampfire.Adapters;
+namespace OpenCampfire.Core.Adapters;
 
 internal class NATAdapter(NATOptions natOptions)
 {
-    public async Task<IPEndPoint> GetPublicEndpointAsync()
+    public Task<IPEndPoint> GetPublicEndpointAsync(CancellationToken cancellationToken = default)
     {
         Console.WriteLine("Retrieving public UDP endpoint...");
 
         foreach (var (name, server) in natOptions.NATServers)
         {
+            cancellationToken.ThrowIfCancellationRequested();
+
             try
             {
                 Console.WriteLine($"Querying {name} ({server})...");
@@ -24,8 +26,12 @@ internal class NATAdapter(NATOptions natOptions)
                 if (publicEndpoint is not null)
                 {
                     Console.WriteLine($"✓ Public endpoint: {publicEndpoint}");
-                    return publicEndpoint;
+                    return Task.FromResult(publicEndpoint);
                 }
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
             }
             catch (Exception ex)
             {
@@ -33,6 +39,6 @@ internal class NATAdapter(NATOptions natOptions)
             }
         }
 
-        throw new Exception("Could not determine public UDP endpoint.");
+        throw new InvalidOperationException("Could not determine public UDP endpoint.");
     }
 }

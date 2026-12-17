@@ -1,4 +1,4 @@
-namespace OpenCampfire.Exceptions.Adapters;
+namespace OpenCampfire.Core.Exceptions.Adapters;
 
 public class PublicIpRetrievalFailedException : Exception
 {
