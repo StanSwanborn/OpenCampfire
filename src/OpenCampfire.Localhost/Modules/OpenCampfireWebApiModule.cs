@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using OpenCampfire.Contracts;
 
-namespace OpenCampfire.Localhost;
+namespace OpenCampfire.Localhost.Modules;
 
 public static class WebApiModule
 {
@@ -10,6 +10,7 @@ public static class WebApiModule
     {
         app.UseDefaultFiles();
         app.UseStaticFiles();
+        app.MapWatchStreamWebApi();
         app.MapWebApi();
         app.MapOpenCampfireApi();
         return app;
@@ -17,17 +18,6 @@ public static class WebApiModule
 
     public static void MapWebApi(this WebApplication app)
     {
-        app.MapGet(
-            "/stream/watch",
-            () =>
-            {
-                var indexFile = app.Environment.WebRootFileProvider.GetFileInfo("index.html");
-
-                return indexFile.Exists
-                    ? Results.Stream(indexFile.CreateReadStream(), "text/html")
-                    : Results.NotFound();
-            });
-
         app.MapGet(
             "/api/stream/resolve",
             Results<Ok<StreamEndpointResponse>, BadRequest<ProblemDetails>> (

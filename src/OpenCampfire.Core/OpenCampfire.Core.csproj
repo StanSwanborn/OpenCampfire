@@ -12,13 +12,11 @@
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.11" />
     <PackageReference Include="Microsoft.Extensions.Options" Version="10.0.11" />
     <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="10.0.11" />
+    <PackageReference Include="PipeWire.NET" Version="0.4.0-dev3" />
+    <PackageReference Include="PipeWire.NET.Media" Version="0.4.0-dev3" />
+    <PackageReference Include="PipeWire.NET.Portal" Version="0.4.0-dev3" />
     <PackageReference Include="SIPSorcery" Version="10.0.16" />
-    <PackageReference Include="Tmds.DBus.Generator" Version="0.95.3" />
-    <PackageReference Include="Tmds.DBus.Protocol" Version="0.95.2" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <AdditionalFiles Include="App_Data/Linux/dbus-xml/ScreenCast.xml" Namespace="XdgPortal.DBus" DBusGeneratorMode="Proxy" Visibility="internal" />
+    <PackageReference Include="SixLabors.ImageSharp" Version="3.2.1" />
   </ItemGroup>
 
   <ItemGroup>

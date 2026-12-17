@@ -1,0 +1,483 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NativeScreenCapture</title>
+
+    <style>
+        :root {
+            color-scheme: dark;
+            --bg: #090d14;
+            --panel: #111827;
+            --border: #263244;
+            --muted: #8290a5;
+            --text: #e8edf5;
+            --green: #35d49a;
+            --red: #ff6577;
+            --blue: #65a9ff;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: var(--bg);
+            color: var(--text);
+            font-family: Inter, system-ui, sans-serif;
+        }
+
+        header {
+            height: 72px;
+            padding: 0 32px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 700;
+            letter-spacing: .3px;
+        }
+
+        .brand-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 9px;
+            display: grid;
+            place-items: center;
+            background: #19304e;
+            color: var(--blue);
+        }
+
+        .brand small {
+            display: block;
+            color: var(--muted);
+            font-weight: 400;
+            font-size: 11px;
+            margin-top: 2px;
+        }
+
+        .connection {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            color: var(--muted);
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+
+        .dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: var(--red);
+            box-shadow: 0 0 12px #ff657766;
+        }
+
+        .connection.connected { color: var(--green); }
+        .connection.connected .dot {
+            background: var(--green);
+            box-shadow: 0 0 12px #35d49a88;
+        }
+
+        main {
+            max-width: 1500px;
+            margin: 0 auto;
+            padding: 28px 32px;
+        }
+
+        .section-heading {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+        }
+
+        h1 {
+            font-size: 20px;
+            margin: 0;
+        }
+
+        .subtitle {
+            color: var(--muted);
+            font-size: 12px;
+            margin-top: 5px;
+        }
+
+        .video-panel {
+            background: #030609;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            min-height: 280px;
+            aspect-ratio: 16 / 9;
+            max-height: 720px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            position: relative;
+        }
+
+        #video {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            display: none;
+        }
+
+        .placeholder {
+            text-align: center;
+            color: var(--muted);
+            padding: 24px;
+        }
+
+        .placeholder .icon {
+            font-size: 38px;
+            margin-bottom: 12px;
+            opacity: .7;
+        }
+
+        .placeholder strong {
+            display: block;
+            color: var(--text);
+            font-size: 15px;
+            margin-bottom: 6px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 14px;
+            margin-top: 18px;
+        }
+
+        .stat {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 18px;
+            min-width: 0;
+        }
+
+        .stat-label {
+            color: var(--muted);
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .stat-value {
+            font-size: 25px;
+            font-weight: 700;
+            margin-top: 10px;
+            overflow-wrap: anywhere;
+        }
+
+        .stat-value.green { color: var(--green); }
+        .stat-value.blue { color: var(--blue); }
+
+        .bottom-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+            margin-top: 18px;
+        }
+
+        .panel {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 18px;
+            min-width: 0;
+        }
+
+        .panel h2 {
+            font-size: 13px;
+            margin: 0 0 16px;
+            letter-spacing: .5px;
+        }
+
+        .detail {
+            display: flex;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 10px 0;
+            border-bottom: 1px solid var(--border);
+            font-size: 12px;
+        }
+
+        .detail:last-child { border-bottom: 0; }
+        .detail span:first-child { color: var(--muted); }
+        .detail span:last-child {
+            text-align: right;
+            overflow-wrap: anywhere;
+            font-family: ui-monospace, monospace;
+        }
+
+        #logs {
+            height: 180px;
+            overflow-y: auto;
+            font-family: ui-monospace, monospace;
+            font-size: 11px;
+        }
+
+        .log {
+            padding: 5px 0;
+            border-bottom: 1px solid #26324466;
+            display: flex;
+            gap: 10px;
+        }
+
+        .log-time { color: var(--muted); flex-shrink: 0; }
+        .log-message { color: #cbd5e1; overflow-wrap: anywhere; }
+
+        footer {
+            text-align: center;
+            color: #59677a;
+            font-size: 11px;
+            padding: 26px;
+        }
+
+        @media (max-width: 800px) {
+            main { padding: 20px 14px; }
+            header { padding: 0 16px; }
+            .stats { grid-template-columns: repeat(2, 1fr); }
+            .bottom-grid { grid-template-columns: 1fr; }
+            .video-panel { min-height: 220px; }
+        }
+    </style>
+</head>
+
+<body>
+<header>
+    <div class="brand">
+        <div class="brand-icon">◈</div>
+        <div>
+            NativeScreenCapture
+            <small>WEB CLIENT · MVP1</small>
+        </div>
+    </div>
+
+    <div id="connection" class="connection">
+        <span class="dot"></span>
+        <span id="connectionText">DISCONNECTED</span>
+    </div>
+</header>
+
+<main>
+    <div class="section-heading">
+        <div>
+            <h1>Live stream</h1>
+            <div class="subtitle">Real-time desktop capture</div>
+        </div>
+        <div class="subtitle" id="browserStatus">Connecting to WebClient...</div>
+    </div>
+
+    <section class="video-panel">
+        <img id="video" alt="Live desktop stream">
+
+        <div class="placeholder" id="placeholder">
+            <div class="icon">▣</div>
+            <strong>Waiting for stream</strong>
+            <span>Start sharing your desktop on the server.</span>
+        </div>
+    </section>
+
+    <section class="stats">
+        <div class="stat">
+            <div class="stat-label">Stream status</div>
+            <div class="stat-value" id="statusValue">OFFLINE</div>
+        </div>
+
+        <div class="stat">
+            <div class="stat-label">Resolution</div>
+            <div class="stat-value blue" id="resolutionValue">--</div>
+        </div>
+
+        <div class="stat">
+            <div class="stat-label">Framerate</div>
+            <div class="stat-value blue" id="fpsValue">0 FPS</div>
+        </div>
+
+        <div class="stat">
+            <div class="stat-label">Frames received</div>
+            <div class="stat-value" id="framesValue">0</div>
+        </div>
+    </section>
+
+    <section class="bottom-grid">
+        <div class="panel">
+            <h2>STREAM INFORMATION</h2>
+
+            <div class="detail">
+                <span>Session ID</span>
+                <span id="sessionValue">--</span>
+            </div>
+
+            <div class="detail">
+                <span>Last frame received</span>
+                <span id="lastFrameValue">--</span>
+            </div>
+
+            <div class="detail">
+                <span>Browser connection</span>
+                <span id="socketValue">CONNECTING</span>
+            </div>
+
+            <div class="detail">
+                <span>Transport</span>
+                <span>UDP → WebSocket</span>
+            </div>
+        </div>
+
+        <div class="panel">
+            <h2>ACTIVITY LOG</h2>
+            <div id="logs"></div>
+        </div>
+    </section>
+</main>
+
+<footer>
+    NativeScreenCapture · Local WebClient · MVP1
+</footer>
+
+<script>
+    const video = document.getElementById("video");
+    const placeholder = document.getElementById("placeholder");
+    const logs = document.getElementById("logs");
+
+    let socket;
+    let previousObjectUrl = null;
+    let reconnectDelay = 1000;
+
+    function log(message, timestamp = new Date().toLocaleTimeString()) {
+        const entry = document.createElement("div");
+        entry.className = "log";
+
+        const time = document.createElement("span");
+        time.className = "log-time";
+        time.textContent = timestamp;
+
+        const text = document.createElement("span");
+        text.className = "log-message";
+        text.textContent = message;
+
+        entry.append(time, text);
+        logs.appendChild(entry);
+
+        while (logs.children.length > 100)
+            logs.firstChild.remove();
+
+        logs.scrollTop = logs.scrollHeight;
+    }
+
+    function setStreamConnected(connected) {
+        const connection = document.getElementById("connection");
+
+        connection.classList.toggle("connected", connected);
+
+        document.getElementById("connectionText").textContent =
+            connected ? "CONNECTED" : "DISCONNECTED";
+
+        document.getElementById("statusValue").textContent =
+            connected ? "ONLINE" : "OFFLINE";
+
+        document.getElementById("statusValue").classList.toggle(
+            "green", connected);
+    }
+
+    function updateStatus(state) {
+        setStreamConnected(state.connected);
+
+        document.getElementById("resolutionValue").textContent =
+            state.resolution ?? "--";
+
+        document.getElementById("fpsValue").textContent =
+            `${state.framerate ?? 0} FPS`;
+
+        document.getElementById("framesValue").textContent =
+            Number(state.frameCount ?? 0).toLocaleString();
+
+        document.getElementById("sessionValue").textContent =
+            state.sessionId ?? "--";
+
+        document.getElementById("lastFrameValue").textContent =
+            state.lastFrameAt
+                ? new Date(state.lastFrameAt).toLocaleTimeString()
+                : "--";
+    }
+
+    function connect() {
+        const protocol = location.protocol === "https:" ? "wss:" : "ws:";
+        socket = new WebSocket(`${protocol}//${location.host}/ws`);
+        socket.binaryType = "arraybuffer";
+
+        socket.onopen = () => {
+            reconnectDelay = 1000;
+            document.getElementById("browserStatus").textContent =
+                "WebClient connected";
+            document.getElementById("socketValue").textContent =
+                "CONNECTED";
+            log("Connected to WebClient.");
+        };
+
+        socket.onmessage = event => {
+            if (typeof event.data === "string") {
+                const message = JSON.parse(event.data);
+
+                if (message.type === "status")
+                    updateStatus(message.state);
+
+                if (message.type === "log")
+                    log(message.message, message.timestamp);
+
+                return;
+            }
+
+            const blob = new Blob([event.data], { type: "image/jpeg" });
+            const objectUrl = URL.createObjectURL(blob);
+
+            video.onload = () => {
+                if (previousObjectUrl)
+                    URL.revokeObjectURL(previousObjectUrl);
+
+                previousObjectUrl = objectUrl;
+            };
+
+            video.onerror = () => URL.revokeObjectURL(objectUrl);
+
+            video.src = objectUrl;
+            video.style.display = "block";
+            placeholder.style.display = "none";
+        };
+
+        socket.onclose = () => {
+            document.getElementById("browserStatus").textContent =
+                "Reconnecting...";
+            document.getElementById("socketValue").textContent =
+                "DISCONNECTED";
+
+            log("WebClient connection lost. Reconnecting...");
+
+            setTimeout(connect, reconnectDelay);
+            reconnectDelay = Math.min(reconnectDelay * 2, 10000);
+        };
+
+        socket.onerror = () => {
+            socket.close();
+        };
+    }
+
+    connect();
+</script>
+</body>
+</html>

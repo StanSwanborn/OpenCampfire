@@ -8,3 +8,6 @@ loopback-only listener.
 
 The browser and terminal client use the same API and therefore control the
 same Core instance.
+
+The stream viewer is served at `/stream/watch` and uses the `/ws` WebSocket
+endpoint. Query parameters on the viewer URL are currently ignored.

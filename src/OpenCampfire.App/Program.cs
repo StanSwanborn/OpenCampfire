@@ -4,7 +4,7 @@ using OpenCampfire.App.Middleware;
 using OpenCampfire.App.Services;
 using OpenCampfire.Contracts;
 using OpenCampfire.Core.Extensions;
-using OpenCampfire.Localhost;
+using OpenCampfire.Localhost.Modules;
 
 string lockDirectory = Path.Combine(
     Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -40,6 +40,7 @@ using (instanceLock)
     builder.Services.AddProblemDetails();
     builder.Services.AddExceptionHandler<OpenCampfireExceptionHandler>();
     builder.Services.AddHostedService<OpenCampfireWorker>();
+    builder.Services.AddWatchStreamWebApi();
 
     string watchBaseUrl = builder.Configuration["OpenCampfire:Streaming:WatchBaseUrl"]
         ?? throw new InvalidOperationException(

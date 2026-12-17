@@ -5,4 +5,5 @@ public sealed record OpenCampfireStatusResponse(
     string ConnectionState,
     bool Connected,
     string? LastError,
-    IReadOnlyList<string> AvailableCommands);
+    IReadOnlyList<string> AvailableCommands
+);
