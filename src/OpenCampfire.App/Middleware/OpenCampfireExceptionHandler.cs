@@ -1,16 +1,12 @@
 using Microsoft.AspNetCore.Diagnostics;
-using Microsoft.AspNetCore.Mvc;
 using OpenCampfire.Core.Exceptions;
+using Microsoft.AspNetCore.Mvc;
 
 namespace OpenCampfire.App.Middleware;
 
-internal sealed class OpenCampfireExceptionHandler(
-    ILogger<OpenCampfireExceptionHandler> logger) : IExceptionHandler
+internal sealed class OpenCampfireExceptionHandler(ILogger<OpenCampfireExceptionHandler> logger) : IExceptionHandler
 {
-    public async ValueTask<bool> TryHandleAsync(
-        HttpContext httpContext,
-        Exception exception,
-        CancellationToken cancellationToken)
+    public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
     {
         var (statusCode, title, detail) = exception switch
         {

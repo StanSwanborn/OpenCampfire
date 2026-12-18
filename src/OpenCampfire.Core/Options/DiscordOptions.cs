@@ -1,8 +1,10 @@
+using OpenCampfire.Core.Constants;
+
 namespace OpenCampfire.Core.Options;
 
-public class DiscordOptions
+internal class DiscordOptions
 {
-    public const string SectionName = "OpenCampfire:Discord";
+    public const string SectionName = ConfigConstants.Discord;
 
     public required ulong ApplicationId { get; init; }
 }

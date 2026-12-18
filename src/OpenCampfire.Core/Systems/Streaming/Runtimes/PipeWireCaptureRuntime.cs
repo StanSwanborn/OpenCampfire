@@ -1,3 +1,4 @@
+using OpenCampfire.Core.Output;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using PipeWire.NET;
@@ -22,9 +23,9 @@ internal sealed class PipeWireCaptureRuntime
             : ScreenCastCursorModes.Hidden;
 
         if (cursorMode == ScreenCastCursorModes.Embedded)
-            Console.WriteLine("Cursor mode: Embedded");
+            AppOutput.WriteLine("Cursor mode: Embedded");
         else
-            Console.WriteLine($"Embedded cursor unavailable. Using Hidden. Available modes: {availableCursorModes}");
+            AppOutput.WriteLine($"Embedded cursor unavailable. Using Hidden. Available modes: {availableCursorModes}");
 
         await using var session = await portal.StartAsync(new ScreenCastRequest
         {
@@ -37,8 +38,8 @@ internal sealed class PipeWireCaptureRuntime
             throw new InvalidOperationException("The portal returned no capture streams.");
 
         Guid sessionId = Guid.NewGuid();
-        Console.WriteLine($"Casting session: {sessionId}");
-        Console.WriteLine($"Selected PipeWire node: {session.Streams[0].NodeId}");
+        AppOutput.WriteLine($"Casting session: {sessionId}");
+        AppOutput.WriteLine($"Selected PipeWire node: {session.Streams[0].NodeId}");
 
         // 2. Connect to the portal-scoped PipeWire remote and capture its node.
         using SafeHandle remote = await session.OpenPipeWireRemoteAsync(cancellationToken);
@@ -60,7 +61,7 @@ internal sealed class PipeWireCaptureRuntime
         if (completedTask == session.Closed)
         {
             await session.Closed;
-            Console.WriteLine("Portal session closed.");
+            AppOutput.WriteLine("Portal session closed.");
             await sessionCancellation.CancelAsync();
 
             try

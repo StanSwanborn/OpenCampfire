@@ -1,3 +1,4 @@
+using OpenCampfire.Core.Output;
 using OpenCampfire.Core.Systems.Streaming.Abstractions.Entities;
 using PipeWire.NET.Media;
 
@@ -16,25 +17,25 @@ internal static class FrameCropHelper
             var analysis = DetectAlphaBounds(frame);
             alphaBounds = analysis.Bounds;
 
-            Console.WriteLine(
+            AppOutput.WriteLine(
                 $"Alpha detector: bounds={FormatBounds(alphaBounds)}, transparent={analysis.TransparentPixels:N0}/{analysis.TotalPixels:N0}, " +
                 $"alpha range={analysis.MinAlpha}-{analysis.MaxAlpha}");
         }
 
         var rgbBounds = DetectNonBlackBounds(frame, BlackThreshold);
-        Console.WriteLine($"RGB detector:   bounds={FormatBounds(rgbBounds)} (threshold {BlackThreshold})");
+        AppOutput.WriteLine($"RGB detector:   bounds={FormatBounds(rgbBounds)} (threshold {BlackThreshold})");
 
         if (frame.Format == PixelFormat.Bgra)
             return SelectLargestCrop(frame, alphaBounds, rgbBounds);
 
         if (rgbBounds is null)
         {
-            AppendCropLog("BGRX: RGB detection found no valid bounds. Falling back to full frame.");
-            Console.WriteLine("No RGB bounds; using full frame.");
+            AppOutput.WriteLine("BGRX: RGB detection found no valid bounds. Falling back to full frame.");
+            AppOutput.WriteLine("No RGB bounds; using full frame.");
             return GetFullBounds(frame);
         }
 
-        Console.WriteLine("Using RGB-detected bounds (BGRX; alpha ignored).");
+        AppOutput.WriteLine("Using RGB-detected bounds (BGRX; alpha ignored).");
         return rgbBounds.Value;
     }
 
@@ -47,17 +48,17 @@ internal static class FrameCropHelper
         {
             if (rgbBounds is not { } rgbOnly)
             {
-                AppendCropLog("BGRA: Neither detector found valid bounds. Falling back to full frame.");
+                AppOutput.WriteLine("BGRA: Neither detector found valid bounds. Falling back to full frame.");
                 return GetFullBounds(frame);
             }
 
-            AppendCropLog($"BGRA discrepancy: alpha found no bounds; RGB found {FormatBounds(rgbOnly)}. Using RGB.");
+            AppOutput.WriteLine($"BGRA discrepancy: alpha found no bounds; RGB found {FormatBounds(rgbOnly)}. Using RGB.");
             return rgbOnly;
         }
 
         if (rgbBounds is not { } rgb)
         {
-            AppendCropLog($"BGRA discrepancy: RGB found no bounds; alpha found {FormatBounds(alpha)}. Using alpha.");
+            AppOutput.WriteLine($"BGRA discrepancy: RGB found no bounds; alpha found {FormatBounds(alpha)}. Using alpha.");
             return alpha;
         }
 
@@ -67,17 +68,17 @@ internal static class FrameCropHelper
             long rgbArea = GetArea(rgb);
             var selected = alphaArea >= rgbArea ? alpha : rgb;
 
-            AppendCropLog(
+            AppOutput.WriteLine(
                 "BGRA discrepancy detected.\n" +
                 $"Alpha: {FormatBounds(alphaBounds)} (area {alphaArea:N0})\n" +
                 $"RGB:   {FormatBounds(rgbBounds)} (area {rgbArea:N0})\n" +
                 $"Selected: {FormatBounds(selected)} (largest area {GetArea(selected):N0})");
 
-            Console.WriteLine($"Detector disagreement; selected largest bounds: {FormatBounds(selected)}");
+            AppOutput.WriteLine($"Detector disagreement; selected largest bounds: {FormatBounds(selected)}");
             return selected;
         }
 
-        Console.WriteLine("Alpha and RGB detectors agree.");
+        AppOutput.WriteLine("Alpha and RGB detectors agree.");
         return alpha;
     }
 
@@ -176,34 +177,6 @@ internal static class FrameCropHelper
         bounds is null
             ? "None"
             : $"X={bounds.Value.X}, Y={bounds.Value.Y}, {bounds.Value.Width}x{bounds.Value.Height}";
-
-    private static string GetCropLogPath()
-    {
-        string basePath = Environment.GetEnvironmentVariable("XDG_STATE_HOME")
-            ?? Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-                ".local",
-                "state");
-
-        return Path.Combine(basePath, "OpenCampfire", "crop-detection.log");
-    }
-
-    private static void AppendCropLog(string message)
-    {
-        string path = GetCropLogPath();
-
-        try
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            File.AppendAllText(
-                path,
-                $"[{DateTimeOffset.Now:yyyy-MM-dd HH:mm:ss zzz}]\n{message}\n\n");
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            Console.Error.WriteLine($"WARNING: Could not write crop log: {exception.Message}");
-        }
-    }
 
     private sealed record AlphaAnalysis(
         VideoRegion? Bounds,

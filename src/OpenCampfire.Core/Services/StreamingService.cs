@@ -1,8 +1,8 @@
+using OpenCampfire.Core.Abstractions.Services;
 using OpenCampfire.Core.Processes.Streaming;
 using Microsoft.Extensions.Options;
 using Discord.Social.CSharp.Sdk;
 using OpenCampfire.Core.Options;
-using OpenCampfire.Core.Abstractions.Interfaces;
 
 public sealed class StreamingService : IStreamingService
 {

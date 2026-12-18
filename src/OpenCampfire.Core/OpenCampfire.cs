@@ -1,27 +1,23 @@
-using OpenCampfire.Core.Abstractions.Interfaces;
+using OpenCampfire.Core.Abstractions.Services;
+using OpenCampfire.Core.Abstractions;
 using OpenCampfire.Core.Exceptions;
+using OpenCampfire.Core.Models;
 
 namespace OpenCampfire.Core;
 
 /// <summary>
 /// Coordinates the core services exposed by OpenCampfire.
 /// </summary>
-public sealed class OpenCampfire : IOpenCampfire
+public sealed class OpenCampfire(
+    Func<IDiscordService> discordServiceFactory,
+    Func<IStreamingService> streamingServiceFactory) : IOpenCampfire
 {
-    private readonly Func<IDiscordService> _discordServiceFactory;
-    private readonly Func<IStreamingService> _streamingServiceFactory;
+    private readonly Func<IDiscordService> _discordServiceFactory = discordServiceFactory;
+    private readonly Func<IStreamingService> _streamingServiceFactory = streamingServiceFactory;
     private readonly SemaphoreSlim _connectionLock = new(1, 1);
     private IDiscordService? _discordService;
     private IStreamingService? _streamingService;
     private OpenCampfireRuntimeStatus _status = new(DiscordConnectionState.Disconnected, null);
-
-    public OpenCampfire(
-        Func<IDiscordService> discordServiceFactory,
-        Func<IStreamingService> streamingServiceFactory)
-    {
-        _discordServiceFactory = discordServiceFactory;
-        _streamingServiceFactory = streamingServiceFactory;
-    }
 
     public OpenCampfireRuntimeStatus Status => Volatile.Read(ref _status);
 

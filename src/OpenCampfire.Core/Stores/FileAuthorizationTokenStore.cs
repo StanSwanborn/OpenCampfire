@@ -1,12 +1,12 @@
-using OpenCampfire.Core.Abstractions.Interfaces;
-using OpenCampfire.Core.Abstractions.Entities;
+using OpenCampfire.Core.Abstractions.Stores;
 using Microsoft.Extensions.Options;
 using OpenCampfire.Core.Options;
+using OpenCampfire.Core.Models;
 using System.Text.Json;
 
 namespace OpenCampfire.Core.Stores;
 
-public sealed class FileAuthorizationTokenStore : IAuthorizationTokenStore
+internal sealed class FileAuthorizationTokenStore : IAuthorizationTokenStore
 {
     private readonly string _filePath;
     private AuthorizationToken? deserializedToken;

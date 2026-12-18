@@ -1,4 +1,4 @@
-using OpenCampfire.Core.Abstractions.Entities;
+using OpenCampfire.Core.Models;
 using System.Net;
 using System.Text;
 

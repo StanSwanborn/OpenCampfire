@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>OpenCampfire — Developer — Logs</title>
+
+    <style>
+        body {
+            font-family: sans-serif;
+            background: #111;
+            color: #eee;
+            min-height: 100vh;
+            margin: 0;
+            padding: 1.5rem;
+        }
+
+        h1 {
+            font-size: 1.25rem;
+            margin: 0 0 0.25rem;
+        }
+
+        .crumb {
+            color: #999;
+            font-size: 0.85rem;
+            margin: 0 0 1rem;
+        }
+
+        .crumb a {
+            color: #7fb3ff;
+            text-decoration: none;
+        }
+
+        .toolbar {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 0.75rem;
+            flex-wrap: wrap;
+        }
+
+        .log-path {
+            font-family: monospace;
+            font-size: 0.8rem;
+            color: #aaa;
+            background: #222;
+            padding: 0.25rem 0.5rem;
+            border-radius: 6px;
+        }
+
+        button {
+            padding: 0.5rem 0.75rem;
+            cursor: pointer;
+            background: #2a2a2a;
+            color: #eee;
+            border: 1px solid #444;
+            border-radius: 6px;
+        }
+
+        button.active {
+            background: #1f4d8f;
+            border-color: #3a6fb5;
+        }
+
+        .error {
+            color: #ff6b6b;
+            min-height: 1.2em;
+        }
+
+        .log {
+            font-family: monospace;
+            font-size: 0.85rem;
+            line-height: 1.5;
+            background: #1a1a1a;
+            border: 1px solid #333;
+            border-radius: 8px;
+            padding: 0.75rem;
+            height: 70vh;
+            overflow: auto;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .line-error { color: #ff8a8a; }
+        .severity-error { color: #ff6b6b; font-weight: bold; }
+        .severity-info { color: #6fb3ff; }
+        .timestamp { color: #888; }
+        .hint { color: #777; font-size: 0.85rem; }
+    </style>
+</head>
+
+<body>
+    <h1>Logs</h1>
+    <p class="crumb"><a href="/">OpenCampfire</a> &rsaquo; Developer &rsaquo; Logs</p>
+
+    <div class="toolbar">
+        <span id="logPath" class="log-path">loading…</span>
+        <span id="lineCount" class="hint"></span>
+        <button id="autoRefresh" class="active">Auto-refresh: on</button>
+    </div>
+    <p id="error" class="error" role="alert"></p>
+    <div id="log" class="log"></div>
+
+    <script>
+        const logElement = document.getElementById("log");
+        const pathElement = document.getElementById("logPath");
+        const countElement = document.getElementById("lineCount");
+        const errorElement = document.getElementById("error");
+        const autoButton = document.getElementById("autoRefresh");
+
+        let autoRefresh = true;
+        let timer = null;
+        const MAX_LINES = 1000;
+
+        autoButton.addEventListener("click", () => {
+            autoRefresh = !autoRefresh;
+            autoButton.textContent = autoRefresh ? "Auto-refresh: on" : "Auto-refresh: off";
+            autoButton.classList.toggle("active", autoRefresh);
+            if (autoRefresh)
+                scheduleRefresh();
+        });
+
+        function render(response) {
+            pathElement.textContent = response.logPath;
+            countElement.textContent = response.exists
+                ? `${response.totalLines.toLocaleString()} lines total (showing last ${response.entries.length.toLocaleString()})`
+                : "no log file yet";
+
+            logElement.replaceChildren();
+
+            if (!response.entries.length) {
+                const empty = document.createElement("div");
+                empty.textContent = "No log entries yet.";
+                logElement.append(empty);
+                return;
+            }
+
+            const fragment = document.createDocumentFragment();
+            for (const entry of response.entries.slice(-MAX_LINES)) {
+                const line = document.createElement("div");
+                if (entry.severity === "ERROR")
+                    line.className = "line-error";
+
+                if (entry.timestamp) {
+                    const ts = document.createElement("span");
+                    ts.className = "timestamp";
+                    ts.textContent = entry.timestamp + " ";
+                    line.append(ts);
+                }
+
+                if (entry.severity) {
+                    const sev = document.createElement("span");
+                    sev.className = `severity-${entry.severity.toLowerCase()}`;
+                    sev.textContent = `${entry.severity} `;
+                    line.append(sev);
+                }
+
+                line.append(document.createTextNode(entry.message));
+                fragment.append(line);
+            }
+            logElement.append(fragment);
+            logElement.scrollTop = logElement.scrollHeight;
+        }
+
+        async function refresh() {
+            if (timer)
+                return;
+
+            timer = setTimeout(() => { timer = null; }, 2000);
+
+            try {
+                const response = await fetch("/api/logs?count=1000");
+
+                if (!response.ok)
+                    throw new Error("Failed to load logs.");
+
+                render(await response.json());
+                errorElement.textContent = "";
+            }
+            catch (error) {
+                errorElement.textContent = error.message;
+            }
+        }
+
+        function scheduleRefresh() {
+            if (autoRefresh)
+                setTimeout(refresh, 2000);
+        }
+
+        refresh();
+        scheduleRefresh();
+        setInterval(scheduleRefresh, 2000);
+    </script>
+</body>
+</html>

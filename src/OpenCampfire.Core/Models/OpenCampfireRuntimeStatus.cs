@@ -1,4 +1,4 @@
-namespace OpenCampfire.Core;
+namespace OpenCampfire.Core.Models;
 
 public enum DiscordConnectionState
 {

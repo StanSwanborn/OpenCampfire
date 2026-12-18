@@ -1,3 +1,4 @@
+using OpenCampfire.Core.Output;
 using OpenCampfire.Core.Options;
 using SIPSorcery.Net;
 using System.Net;
@@ -8,7 +9,7 @@ internal class NATAdapter(NATOptions natOptions)
 {
     public Task<IPEndPoint> GetPublicEndpointAsync(CancellationToken cancellationToken = default)
     {
-        Console.WriteLine("Retrieving public UDP endpoint...");
+        AppOutput.WriteLine("Retrieving public UDP endpoint...");
 
         foreach (var (name, server) in natOptions.NATServers)
         {
@@ -16,7 +17,7 @@ internal class NATAdapter(NATOptions natOptions)
 
             try
             {
-                Console.WriteLine($"Querying {name} ({server})...");
+                AppOutput.WriteLine($"Querying {name} ({server})...");
                 var parts = server.Split(':');
                 var host = parts[0];
                 var port = int.Parse(parts[1]);
@@ -25,7 +26,7 @@ internal class NATAdapter(NATOptions natOptions)
 
                 if (publicEndpoint is not null)
                 {
-                    Console.WriteLine($"✓ Public endpoint: {publicEndpoint}");
+                    AppOutput.WriteLine($"✓ Public endpoint: {publicEndpoint}");
                     return Task.FromResult(publicEndpoint);
                 }
             }
@@ -35,7 +36,7 @@ internal class NATAdapter(NATOptions natOptions)
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"✗ STUN server {name} failed: {ex.Message}");
+                AppOutput.WriteLine($"✗ STUN server {name} failed: {ex.Message}");
             }
         }
 

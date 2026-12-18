@@ -1,4 +1,4 @@
-namespace OpenCampfire.Core.Abstractions.Interfaces;
+namespace OpenCampfire.Core.Abstractions.Services;
 
 public interface IStreamingService : IDisposable
 {

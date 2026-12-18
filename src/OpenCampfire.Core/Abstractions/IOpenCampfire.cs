@@ -1,4 +1,6 @@
-namespace OpenCampfire.Core.Abstractions.Interfaces;
+using OpenCampfire.Core.Models;
+
+namespace OpenCampfire.Core.Abstractions;
 
 public interface IOpenCampfire : IDisposable
 {

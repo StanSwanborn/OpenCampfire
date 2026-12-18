@@ -1,3 +1,4 @@
+using OpenCampfire.Core.Output;
 using OpenCampfire.Core.Systems.Streaming.Services;
 using Discord.Social.CSharp.Sdk.RichPresence;
 using OpenCampfire.Core.Adapters;
@@ -15,7 +16,7 @@ internal sealed class StreamingProcess(DiscordClient discordClient, NATOptions n
     public async Task Execute(CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        Console.WriteLine("Streaming process started...");
+        AppOutput.WriteLine("Streaming process started...");
 
         // Construct public IP with ticket (p2p connection)
         var publicIp = await natAdapter.GetPublicEndpointAsync(cancellationToken).ConfigureAwait(false);
@@ -28,7 +29,7 @@ internal sealed class StreamingProcess(DiscordClient discordClient, NATOptions n
         }
         else
         {
-            Console.Error.WriteLine("Streaming is currently only supported on Linux with the XDG ScreenCast portal.");
+            AppOutput.WriteErrorLine("Streaming is currently only supported on Linux with the XDG ScreenCast portal.");
         }
 
         // TODO: Start a stream (capture current screen)

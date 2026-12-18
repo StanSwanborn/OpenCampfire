@@ -1,13 +1,15 @@
-using OpenCampfire.Core.Abstractions.Interfaces;
+using OpenCampfire.Core.Output;
+using OpenCampfire.Core.Abstractions.Services;
+using OpenCampfire.Core.Abstractions.Stores;
+using OpenCampfire.Core.Processes.Discord;
 using Discord.Social.CSharp.Sdk.Logging;
 using Microsoft.Extensions.Options;
-using OpenCampfire.Core.Processes.Discord;
 using Discord.Social.CSharp.Sdk;
 using OpenCampfire.Core.Options;
 
 namespace OpenCampfire.Core.Services;
 
-public sealed class DiscordService : IDiscordService
+internal sealed class DiscordService : IDiscordService
 {
     private readonly DiscordClient _discordClient;
     private readonly AuthorizeProcess _authorizeProcess;
@@ -21,11 +23,11 @@ public sealed class DiscordService : IDiscordService
         _discordClient.SetApplicationId(discordOptions.Value.ApplicationId);
 
         _discordClient.AddLogCallback((message, severity) =>
-            Console.WriteLine($"[{severity}] {message}"), LoggingSeverity.Info
+            AppOutput.WriteLine($"[{severity}] {message}"), LoggingSeverity.Info
         );
 
         _discordClient.SetStatusChangedCallback((status, error, errorDetail) =>
-            Console.WriteLine($"Status changed: {status}, Error: {error}, Detail: {errorDetail}")
+            AppOutput.WriteLine($"Status changed: {status}, Error: {error}, Detail: {errorDetail}")
         );
     }
 

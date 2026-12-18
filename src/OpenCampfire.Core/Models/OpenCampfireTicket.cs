@@ -1,6 +1,6 @@
 using System.Net;
 
-namespace OpenCampfire.Core.Abstractions.Entities;
+namespace OpenCampfire.Core.Models;
 
 internal record OpenCampfireTicket
 {
