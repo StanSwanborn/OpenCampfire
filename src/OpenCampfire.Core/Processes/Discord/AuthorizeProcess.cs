@@ -1,4 +1,4 @@
-using OpenCampfire.Core.Output;
+using OpenCampfire.Output;
 using Discord.Social.CSharp.Sdk.Authorization;
 using OpenCampfire.Core.Abstractions.Stores;
 using Discord.Social.CSharp.Sdk.Extensions;

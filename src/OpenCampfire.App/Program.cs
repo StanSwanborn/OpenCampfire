@@ -25,10 +25,9 @@ using (instanceLock)
     // viewer. ContentRootPath is pinned to the executable's directory so that
     // static assets and appsettings resolve correctly when launched via systemd
     // or `opencampfire` regardless of the working directory.
-    WebApplicationBuilder builder = WebApplication.CreateBuilder(new WebApplicationOptions
-    {
-        ContentRootPath = AppContext.BaseDirectory
-    });
+    WebApplicationBuilder builder = WebApplication.CreateBuilder(
+        new WebApplicationOptions { ContentRootPath = AppContext.BaseDirectory } 
+    );
 
     // Bind the listener to the fixed loopback address instead of a default port
     // guess; the whole surface stays off the public network by design.
@@ -36,6 +35,7 @@ using (instanceLock)
 
     // Register the Core engine (Discord + streaming), OpenAPI metadata, and the
     // cross-cutting HTTP concerns (problem details + exception handler).
+    builder.Services.AddOpenCampfireOutput();
     builder.Services.AddOpenCampfireCore(builder.Configuration);
     builder.Services.AddOpenApi();
     builder.Services.AddProblemDetails();
@@ -46,7 +46,10 @@ using (instanceLock)
     builder.Services.AddHostedService<OpenCampfireWorker>();
 
     // Add the browser UI + /ws WebSocket + /stream/watch viewer endpoints.
-    builder.Services.AddWatchStreamWebApi();
+    builder.Services.AddOpenCampfireWebApp();
+
+    // Add the loopback control API (/api/*) used by the CLI and browser UI.
+    builder.Services.AddOpenCampfireControlApi();
 
     // --- CORS allow-list ---------------------------------------------------
     // Mutating API calls (/api/* non-GET) must come from the stream viewer's own
@@ -61,9 +64,9 @@ using (instanceLock)
 
     WebApplication app = builder.Build();
 
-    // The Core registration pins the composed writer (console + log file)
-    // on the process-wide AppOutput facade; hosts inject IAppOutput when
-    // they need it.
+    // AddOpenCampfireOutput pins the composed writer (console + log file) on
+    // the process-wide AppOutput facade; hosts inject IAppOutput when they
+    // need it.
     //
     // --- Request pipeline --------------------------------------------------
     // Standard error handling first, then a small origin gate that rejects
@@ -94,8 +97,12 @@ using (instanceLock)
         await next();
     });
 
-    // Map the OpenCampfire Localhost modules (browser UI, /api, /ws, /stream).
-    app.UseOpenCampfireLocalhost();
+    // Serve the browser UI (static files + default document) and map the
+    // WebApp and Control API endpoints.
+    app.UseDefaultFiles();
+    app.UseStaticFiles();
+    app.MapOpenCampfireWebApp();
+    app.MapOpenCampfireControlApi();
 
     // In development only, expose the OpenAPI document for local inspection.
     if (app.Environment.IsDevelopment())

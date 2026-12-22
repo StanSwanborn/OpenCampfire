@@ -15,6 +15,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OpenCampfire.App", "OpenCam
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OpenCampfire.Contracts", "OpenCampfire.Contracts\OpenCampfire.Contracts.csproj", "{50111C7A-5985-4634-B052-6E2556B3BC3E}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OpenCampfire.Output", "OpenCampfire.Output\OpenCampfire.Output.csproj", "{490663A5-8D94-4A4E-86B5-9AF10C4461DA}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -97,6 +99,18 @@ Global
 		{50111C7A-5985-4634-B052-6E2556B3BC3E}.Release|x64.Build.0 = Release|Any CPU
 		{50111C7A-5985-4634-B052-6E2556B3BC3E}.Release|x86.ActiveCfg = Release|Any CPU
 		{50111C7A-5985-4634-B052-6E2556B3BC3E}.Release|x86.Build.0 = Release|Any CPU
+		{490663A5-8D94-4A4E-86B5-9AF10C4461DA}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{490663A5-8D94-4A4E-86B5-9AF10C4461DA}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{490663A5-8D94-4A4E-86B5-9AF10C4461DA}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{490663A5-8D94-4A4E-86B5-9AF10C4461DA}.Debug|x64.Build.0 = Debug|Any CPU
+		{490663A5-8D94-4A4E-86B5-9AF10C4461DA}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{490663A5-8D94-4A4E-86B5-9AF10C4461DA}.Debug|x86.Build.0 = Debug|Any CPU
+		{490663A5-8D94-4A4E-86B5-9AF10C4461DA}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{490663A5-8D94-4A4E-86B5-9AF10C4461DA}.Release|Any CPU.Build.0 = Release|Any CPU
+		{490663A5-8D94-4A4E-86B5-9AF10C4461DA}.Release|x64.ActiveCfg = Release|Any CPU
+		{490663A5-8D94-4A4E-86B5-9AF10C4461DA}.Release|x64.Build.0 = Release|Any CPU
+		{490663A5-8D94-4A4E-86B5-9AF10C4461DA}.Release|x86.ActiveCfg = Release|Any CPU
+		{490663A5-8D94-4A4E-86B5-9AF10C4461DA}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

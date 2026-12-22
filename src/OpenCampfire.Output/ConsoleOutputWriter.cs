@@ -1,6 +1,6 @@
-using OpenCampfire.Core.Output.Abstractions;
+using OpenCampfire.Output.Abstractions;
 
-namespace OpenCampfire.Core.Output;
+namespace OpenCampfire.Output;
 
 /// <summary>
 /// Writes output lines straight to the process console.

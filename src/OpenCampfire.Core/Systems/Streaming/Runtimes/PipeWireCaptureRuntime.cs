@@ -1,4 +1,4 @@
-using OpenCampfire.Core.Output;
+using OpenCampfire.Output;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using PipeWire.NET;

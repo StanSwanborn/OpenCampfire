@@ -1,4 +1,4 @@
-using OpenCampfire.Core.Output;
+using OpenCampfire.Output;
 using OpenCampfire.Core.Abstractions.Services;
 using OpenCampfire.Core.Abstractions.Stores;
 using OpenCampfire.Core.Processes.Discord;

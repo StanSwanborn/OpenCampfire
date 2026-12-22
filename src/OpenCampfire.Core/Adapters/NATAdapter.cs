@@ -1,4 +1,4 @@
-using OpenCampfire.Core.Output;
+using OpenCampfire.Output;
 using OpenCampfire.Core.Options;
 using SIPSorcery.Net;
 using System.Net;

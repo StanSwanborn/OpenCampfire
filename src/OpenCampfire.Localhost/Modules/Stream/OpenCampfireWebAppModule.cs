@@ -9,9 +9,13 @@ using System.Net;
 
 namespace OpenCampfire.Localhost.Modules;
 
-public static class WatchStreamWebApiModule
+/// <summary>
+/// The browser-facing web app: the /ws WebSocket hub, the /stream/watch viewer
+/// endpoint, and the worker that relays frames from the streaming process.
+/// </summary>
+public static class OpenCampfireWebAppModule
 {
-    public static IServiceCollection AddWatchStreamWebApi(this IServiceCollection services)
+    public static IServiceCollection AddOpenCampfireWebApp(this IServiceCollection services)
     {
         services.AddSingleton<WebSocketHub>();
         services.AddSingleton<StreamState>();
@@ -19,7 +23,7 @@ public static class WatchStreamWebApiModule
         return services;
     }
 
-    public static void MapWatchStreamWebApi(this WebApplication app)
+    public static void MapOpenCampfireWebApp(this WebApplication app)
     {
         app.UseWebSockets();
 

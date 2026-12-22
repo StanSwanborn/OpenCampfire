@@ -1,4 +1,4 @@
-using OpenCampfire.Core.Output;
+using OpenCampfire.Output;
 using OpenCampfire.Core.Systems.Streaming.Services;
 using Discord.Social.CSharp.Sdk.RichPresence;
 using OpenCampfire.Core.Adapters;

@@ -1,4 +1,4 @@
-using OpenCampfire.Core.Output;
+using OpenCampfire.Output;
 using System.Diagnostics;
 using System.Runtime.Versioning;
 using OpenCampfire.Core.Exceptions.Systems;

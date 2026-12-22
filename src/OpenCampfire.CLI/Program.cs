@@ -1,5 +1,6 @@
-using System.Net.Http.Json;
+using OpenCampfire.Output;
 using OpenCampfire.Contracts;
+using System.Net.Http.Json;
 
 using HttpClient client = new()
 {
@@ -8,22 +9,25 @@ using HttpClient client = new()
 
 while (true)
 {
+    // We are a CLI program that talks to the OpenCampfire.App loopback API. 
+    // The app may not be running, so we check its status first and report any last error. 
+    // Then we prompt for a command and send it to the app.
     OpenCampfireStatusResponse? status = await GetStatusAsync(client);
     bool connected = status?.Connected == true;
 
     if (status is null)
     {
-        Console.WriteLine("OpenCampfire.App is unavailable. Start the app, then retry.");
+        AppOutput.WriteErrorLine("OpenCampfire.App is unavailable. Start the app, then retry.");
     }
     else if (!string.IsNullOrWhiteSpace(status.LastError))
     {
-        Console.WriteLine($"Last error: {status.LastError}");
+        AppOutput.WriteErrorLine($"Last error: {status.LastError}");
     }
 
     string commands = status is null
         ? "start, exit"
         : string.Join(", ", status.AvailableCommands.Append("exit"));
-    Console.WriteLine(connected
+    AppOutput.WriteLine(connected
         ? $"Connected. Commands: {commands}"
         : $"Disconnected. Commands: {commands}");
     Console.Write($"OpenCampfire [{(connected ? "✓" : "✗")}] > ");
@@ -68,13 +72,13 @@ while (true)
         await Task.Delay(TimeSpan.FromSeconds(1));
 
         OpenCampfireStatusResponse? afterStop = await GetStatusAsync(client);
-        Console.WriteLine(afterStop is null
+        AppOutput.WriteLine(afterStop is null
             ? "OpenCampfire.App has stopped."
             : "Stop request sent, but OpenCampfire.App is still responding.");
         continue;
     }
 
-    Console.WriteLine($"Unknown command. Available commands: {commands}.");
+    AppOutput.WriteLine($"Unknown command. Available commands: {commands}.");
 }
 
 static async Task ShowLogsAsync(HttpClient client, int lines = 50)
@@ -98,7 +102,7 @@ static async Task ShowLogsAsync(HttpClient client, int lines = 50)
         if (logs is null)
             return;
 
-        Console.WriteLine(logs.Exists
+        AppOutput.WriteLine(logs.Exists
             ? $"Log file: {logs.LogPath} ({logs.TotalLines:N0} lines)"
             : $"Log file: {logs.LogPath} (not created yet)");
 
@@ -110,12 +114,12 @@ static async Task ShowLogsAsync(HttpClient client, int lines = 50)
             string severity = string.IsNullOrEmpty(entry.Severity)
                 ? string.Empty
                 : $"[{entry.Severity}] ";
-            Console.WriteLine($"{timestamp}{severity}{entry.Message}");
+            AppOutput.WriteLine($"{timestamp}{severity}{entry.Message}");
         }
     }
     catch (HttpRequestException)
     {
-        Console.Error.WriteLine("OpenCampfire.App is unavailable. Start the app, then retry.");
+        AppOutput.WriteErrorLine("OpenCampfire.App is unavailable. Start the app, then retry.");
     }
 }
 
@@ -142,7 +146,7 @@ static async Task SendCommandAsync(HttpClient client, string path)
             OpenCampfireApiErrorResponse? error =
                 await response.Content.ReadFromJsonAsync<OpenCampfireApiErrorResponse>();
 
-            Console.Error.WriteLine(
+            AppOutput.WriteErrorLine(
                 error?.Detail ?? $"OpenCampfire.App returned HTTP {(int)response.StatusCode}.");
             return;
         }
@@ -152,7 +156,7 @@ static async Task SendCommandAsync(HttpClient client, string path)
             OpenCampfireStatusResponse? status =
                 await response.Content.ReadFromJsonAsync<OpenCampfireStatusResponse>();
 
-            Console.WriteLine(status?.Connected == true
+            AppOutput.WriteLine(status?.Connected == true
                 ? "Connected to Discord."
                 : "Discord connection attempt finished.");
             return;
@@ -161,10 +165,10 @@ static async Task SendCommandAsync(HttpClient client, string path)
         OpenCampfireOperationResponse? result =
             await response.Content.ReadFromJsonAsync<OpenCampfireOperationResponse>();
         if (result is not null)
-            Console.WriteLine(result.Message);
+            AppOutput.WriteLine(result.Message);
     }
     catch (HttpRequestException)
     {
-        Console.Error.WriteLine("OpenCampfire.App is unavailable. Start the app, then retry.");
+        AppOutput.WriteErrorLine("OpenCampfire.App is unavailable. Start the app, then retry.");
     }
 }

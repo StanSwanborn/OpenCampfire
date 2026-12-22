@@ -1,5 +1,5 @@
-using OpenCampfire.Core.Output;
-using OpenCampfire.Core.Output.Abstractions;
+using OpenCampfire.Output;
+using OpenCampfire.Output.Abstractions;
 using Xunit;
 
 namespace OpenCampfire.Core.Tests.Output;

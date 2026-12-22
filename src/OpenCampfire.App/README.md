@@ -1,8 +1,8 @@
 # OpenCampfire.App
 
 `OpenCampfire.App` is the long-running desktop host. It composes
-`OpenCampfire.Core` and `OpenCampfire.Localhost`, holds the per-user
-single-instance lock, and hosts the local control API at
+`OpenCampfire.Core`, `OpenCampfire.Localhost`, and `OpenCampfire.Output`,
+holds the per-user single-instance lock, and hosts the local control API at
 `http://127.0.0.1:46150`.
 
 The browser UI is available at `http://opencampfire.localhost:46150`. The

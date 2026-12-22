@@ -1,4 +1,4 @@
-using OpenCampfire.Core.Output;
+using OpenCampfire.Output;
 using OpenCampfire.Core.Systems.Streaming.Abstractions.Entities;
 using PipeWire.NET.Media;
 

@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <Version>1.0.0</Version>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Only the composition root (App) pins the writers on the facade via
+         internal AppOutput.Initialize / FacadeAppOutput. -->
+    <InternalsVisibleTo Include="OpenCampfire.App" />
+    <InternalsVisibleTo Include="OpenCampfire.Core.Tests" />
+  </ItemGroup>
+
+</Project>

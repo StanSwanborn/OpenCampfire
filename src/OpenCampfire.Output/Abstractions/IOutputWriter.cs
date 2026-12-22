@@ -1,4 +1,4 @@
-namespace OpenCampfire.Core.Output.Abstractions;
+namespace OpenCampfire.Output.Abstractions;
 
 /// <summary>
 /// A single destination for OpenCampfire output lines (console, log file, ...).

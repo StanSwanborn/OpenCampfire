@@ -1,17 +1,31 @@
 using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Mvc;
 using OpenCampfire.Core.Abstractions;
 using OpenCampfire.Core.Models;
-using OpenCampfire.Core.Output;
-using OpenCampfire.Core.Output.Abstractions;
+using OpenCampfire.Output;
+using OpenCampfire.Output.Abstractions;
 using OpenCampfire.Contracts;
 
 namespace OpenCampfire.Localhost.Modules;
 
-public static class OpenCampfireApiModule
+/// <summary>
+/// The loopback control API: the /api endpoints that the terminal CLI and the
+/// browser UI use to operate the app.
+/// </summary>
+public static class OpenCampfireControlApiModule
 {
     private static readonly Regex LogLine = new(
         @"^(?<timestamp>\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(?:\.\d{3})?) (?<severity>[A-Z]+) (?<message>.*)$",
         RegexOptions.Compiled);
+
+    /// <summary>
+    /// Registers the control API's DI services. Kept as a seam for future
+    /// control-API services.
+    /// </summary>
+    public static IServiceCollection AddOpenCampfireControlApi(this IServiceCollection services)
+    {
+        return services;
+    }
 
     public static IResult Logs(IAppOutput output, int count = 500)
     {
@@ -66,7 +80,7 @@ public static class OpenCampfireApiModule
         return TypedResults.Ok(new OpenCampfireOperationResponse("OpenCampfire.App is shutting down."));
     }
 
-    public static RouteGroupBuilder MapOpenCampfireApi(this IEndpointRouteBuilder endpoints)
+    public static RouteGroupBuilder MapOpenCampfireControlApi(this IEndpointRouteBuilder endpoints)
     {
         RouteGroupBuilder api = endpoints.MapGroup("/api");
 
@@ -106,7 +120,51 @@ public static class OpenCampfireApiModule
             .WithDescription("Gracefully shuts down the running OpenCampfire.App process.")
             .Produces<OpenCampfireOperationResponse>();
 
+        api.MapGet("/stream/resolve", ResolveStream)
+            .WithName("ResolveStreamTicket")
+            .WithSummary("Resolve a stream ticket")
+            .WithDescription("Returns the IP endpoint encoded by a stream ticket.")
+            .Produces<StreamEndpointResponse>()
+            .ProducesProblem(StatusCodes.Status400BadRequest);
+
         return api;
+    }
+
+    private static IResult ResolveStream(
+        string ticket,
+        CancellationToken _)
+    {
+        if (!TryParseTicket(
+                ticket,
+                out string endpoint,
+                out int port))
+        {
+            return TypedResults.BadRequest(new ProblemDetails
+            {
+                Status = StatusCodes.Status400BadRequest,
+                Title = "Invalid stream ticket",
+                Detail = "The provided ticket is not a valid stream endpoint."
+            });
+        }
+
+        return TypedResults.Ok(new StreamEndpointResponse(endpoint, port));
+    }
+
+    private static bool TryParseTicket(string ticket, out string endpoint, out int port)
+    {
+        endpoint = string.Empty;
+        port = 0;
+
+        int separator = ticket.LastIndexOf(':');
+
+        if (separator <= 0 || separator == ticket.Length - 1)
+        {
+            return false;
+        }
+
+        endpoint = ticket[..separator];
+
+        return int.TryParse(ticket[(separator + 1)..], out port);
     }
 
     private static OpenCampfireStatusResponse ToResponse(OpenCampfireRuntimeStatus status)

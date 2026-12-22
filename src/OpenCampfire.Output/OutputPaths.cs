@@ -1,4 +1,4 @@
-namespace OpenCampfire.Core.Output;
+namespace OpenCampfire.Output;
 
 /// <summary>
 /// Resolves the platform-default OpenCampfire state directory and log file.

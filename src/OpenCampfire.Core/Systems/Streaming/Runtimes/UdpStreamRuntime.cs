@@ -1,4 +1,4 @@
-using OpenCampfire.Core.Output;
+using OpenCampfire.Output;
 using System.Buffers.Binary;
 using System.Net;
 using System.Net.Sockets;

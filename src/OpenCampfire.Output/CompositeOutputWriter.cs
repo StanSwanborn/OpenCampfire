@@ -1,6 +1,6 @@
-using OpenCampfire.Core.Output.Abstractions;
+using OpenCampfire.Output.Abstractions;
 
-namespace OpenCampfire.Core.Output;
+namespace OpenCampfire.Output;
 
 /// <summary>
 /// Fans each output line out to every registered destination.
