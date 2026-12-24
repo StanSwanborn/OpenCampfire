@@ -13,17 +13,17 @@ internal sealed class AuthorizeProcess(DiscordClient discordClient, DiscordOptio
 {
     public async Task Execute()
     {
-        AppOutput.WriteLine("Authorization process started...");
+        OpenCampfireOutput.WriteLine("Authorization process started...");
 
         var cachedToken = tokenStore.Load();
 
         // When the token is still valid, we can immediately apply it and complete the authorization process.
         if (cachedToken?.IsValid(DateTimeOffset.UtcNow, TimeSpan.FromMinutes(5)) == true)
         {
-            AppOutput.WriteLine("OAuth Token found in localstore is still valid, trying to apply...");
+            OpenCampfireOutput.WriteLine("OAuth Token found in localstore is still valid, trying to apply...");
             ApplyToken(
                 cachedToken, 
-                onSuccess: () => AppOutput.WriteLine("Token applied successfully! Authorized ✓"), 
+                onSuccess: () => OpenCampfireOutput.WriteLine("Token applied successfully! Authorized ✓"), 
                 onFailure: TryRefreshOrReAuthorizeOAuth
             );
 
@@ -51,7 +51,7 @@ internal sealed class AuthorizeProcess(DiscordClient discordClient, DiscordOptio
             {
                 if (result.Successful && !string.IsNullOrWhiteSpace(accessToken))
                 {
-                    AppOutput.WriteLine("Successfully refreshed access token with refresh token...");
+                    OpenCampfireOutput.WriteLine("Successfully refreshed access token with refresh token...");
 
                     SaveAndApplyToken(
                         AuthorizationToken.FromExchange(
@@ -71,7 +71,7 @@ internal sealed class AuthorizeProcess(DiscordClient discordClient, DiscordOptio
             ReauthorizeOAuth();
         }
 
-        AppOutput.WriteLine("OAuth Token found in localstore was no longer valid, refreshing access with refresh token...");
+        OpenCampfireOutput.WriteLine("OAuth Token found in localstore was no longer valid, refreshing access with refresh token...");
         var cachedToken = tokenStore.Load()!;
 
         if(cachedToken == null)
@@ -93,13 +93,13 @@ internal sealed class AuthorizeProcess(DiscordClient discordClient, DiscordOptio
     {
         void OnSuccess() 
         {
-            AppOutput.WriteLine("Saving token in localstore...");
+            OpenCampfireOutput.WriteLine("Saving token in localstore...");
             tokenStore.Save(token);
         }
 
         void OnFailure() 
         {
-            AppOutput.WriteLine("Clearing localstore and falling back to new OAuth authorization on Discord account...");
+            OpenCampfireOutput.WriteLine("Clearing localstore and falling back to new OAuth authorization on Discord account...");
             tokenStore.Clear();
             AuthorizeUsingOAuth();
         }
@@ -121,13 +121,13 @@ internal sealed class AuthorizeProcess(DiscordClient discordClient, DiscordOptio
             {
                 if (result.Successful)
                 {   
-                    AppOutput.WriteLine("Successfully updated token! ✓");
+                    OpenCampfireOutput.WriteLine("Successfully updated token! ✓");
                     onSuccess();
                     return;
                 }
             }
 
-            AppOutput.WriteLine("Failed to apply token...");
+            OpenCampfireOutput.WriteLine("Failed to apply token...");
             onFailure();
         }
 
@@ -142,7 +142,7 @@ internal sealed class AuthorizeProcess(DiscordClient discordClient, DiscordOptio
                 if (!result.Successful || string.IsNullOrWhiteSpace(accessToken))
                     throw new OAuthFailedException();
 
-            AppOutput.WriteLine("Successfully authorized OpenCampfire on Discord account ✓");
+            OpenCampfireOutput.WriteLine("Successfully authorized OpenCampfire on Discord account ✓");
 
             SaveAndApplyToken(
                 AuthorizationToken.FromExchange(
@@ -154,7 +154,7 @@ internal sealed class AuthorizeProcess(DiscordClient discordClient, DiscordOptio
                 )
             );
         }
-        AppOutput.WriteLine("Attempting new OAuth authorization on Discord account...");
+        OpenCampfireOutput.WriteLine("Attempting new OAuth authorization on Discord account...");
 
         var codeVerifier    = discordClient.CreateAuthorizationCodeVerifier();
         var authArgs        = new AuthorizationArgs();

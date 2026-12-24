@@ -99,13 +99,13 @@ internal sealed class LinuxStreamingService : IStreamingService
     {
         await using (publisher.ConfigureAwait(false))
         {
-            AppOutput.WriteLine("Starting Linux streaming service...");
+            OpenCampfireOutput.WriteLine("Starting Linux streaming service...");
 
             while (!cancellationToken.IsCancellationRequested)
             {
                 try
                 {
-                    AppOutput.WriteLine("Opening desktop screen-share picker...");
+                    OpenCampfireOutput.WriteLine("Opening desktop screen-share picker...");
 
                     await captureRuntime.RunSessionAsync(
                         (latest, sessionId, sessionToken) =>
@@ -113,7 +113,7 @@ internal sealed class LinuxStreamingService : IStreamingService
                         cancellationToken).ConfigureAwait(false);
 
                     if (!cancellationToken.IsCancellationRequested)
-                        AppOutput.WriteLine("Screen sharing ended. Returning to the picker...");
+                        OpenCampfireOutput.WriteLine("Screen sharing ended. Returning to the picker...");
                 }
                 catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
                 {
@@ -121,14 +121,14 @@ internal sealed class LinuxStreamingService : IStreamingService
                 }
                 catch (Exception exception)
                 {
-                    AppOutput.WriteErrorLine($"Capture session error: {exception}");
+                    OpenCampfireOutput.WriteErrorLine($"Capture session error: {exception}");
 
                     if (!cancellationToken.IsCancellationRequested)
                         await Task.Delay(TimeSpan.FromSeconds(1), cancellationToken).ConfigureAwait(false);
                 }
             }
 
-            AppOutput.WriteLine("Linux streaming service stopped.");
+            OpenCampfireOutput.WriteLine("Linux streaming service stopped.");
         }
     }
 
@@ -138,16 +138,16 @@ internal sealed class LinuxStreamingService : IStreamingService
         Guid sessionId,
         CancellationToken cancellationToken)
     {
-        AppOutput.WriteLine("Waiting for the first captured frame...");
+        OpenCampfireOutput.WriteLine("Waiting for the first captured frame...");
         CapturedFrame first = await latest.FirstFrame.Task.WaitAsync(
             TimeSpan.FromSeconds(20),
             cancellationToken).ConfigureAwait(false);
 
-        AppOutput.WriteLine($"Capture: {first.Width}x{first.Height}, {first.Format}, stride {first.Stride}");
+        OpenCampfireOutput.WriteLine($"Capture: {first.Width}x{first.Height}, {first.Format}, stride {first.Stride}");
 
         VideoRegion crop = FrameCropHelper.DetermineCrop(first);
-        AppOutput.WriteLine($"Fixed crop: {crop.X},{crop.Y} {crop.Width}x{crop.Height}");
-        AppOutput.WriteLine($"Post-processing: JPEG quality {JpegQuality}");
+        OpenCampfireOutput.WriteLine($"Fixed crop: {crop.X},{crop.Y} {crop.Width}x{crop.Height}");
+        OpenCampfireOutput.WriteLine($"Post-processing: JPEG quality {JpegQuality}");
 
         long frameId = 0;
         long sentFrames = 0;
@@ -200,7 +200,7 @@ internal sealed class LinuxStreamingService : IStreamingService
 
             if (sentFrames > 0 && sentFrames % (TargetFramesPerSecond * 10) == 0)
             {
-                AppOutput.WriteLine(
+                OpenCampfireOutput.WriteLine(
                     $"Frames sent: {sentFrames:N0}; dropped/skipped: {droppedFrames:N0}; " +
                     $"subscribers: {subscriberCount}");
             }

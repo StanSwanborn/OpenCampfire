@@ -1,31 +1,27 @@
 using OpenCampfire.Output.Abstractions;
+using OpenCampfire.Output.Constants;
 
-namespace OpenCampfire.Output;
+namespace OpenCampfire.Output.Writers;
 
 /// <summary>
 /// Appends timestamped lines to the OpenCampfire log file in the platform
 /// state directory. Safe for concurrent writers; write failures are swallowed
 /// so logging can never take the program down.
 /// </summary>
-internal sealed class FileOutputWriter : IOutputWriter
+internal sealed class FileOutputWriter(string logPath) : IOutputWriter
 {
-    private readonly string _logPath;
-    private readonly object _lock = new();
+    private readonly string _logPath = logPath;
+    private readonly Lock _lock = new();
 
-    public FileOutputWriter() : this(OutputPaths.LogFilePath)
-    {
-    }
-
-    public FileOutputWriter(string logPath)
-    {
-        _logPath = logPath;
-    }
+    public FileOutputWriter() : this(OutputPaths.LogFilePath) {}
 
     public string LogPath => _logPath;
 
     public void WriteLine(string message) => Append("INFO", message);
 
     public void WriteErrorLine(string message) => Append("ERROR", message);
+
+    public void WriteWarningLine(string message) => Append("WARN", message);
 
     private void Append(string severity, string message)
     {

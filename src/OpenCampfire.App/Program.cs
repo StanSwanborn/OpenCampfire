@@ -35,7 +35,6 @@ using (instanceLock)
 
     // Register the Core engine (Discord + streaming), OpenAPI metadata, and the
     // cross-cutting HTTP concerns (problem details + exception handler).
-    builder.Services.AddOpenCampfireOutput();
     builder.Services.AddOpenCampfireCore(builder.Configuration);
     builder.Services.AddOpenApi();
     builder.Services.AddProblemDetails();

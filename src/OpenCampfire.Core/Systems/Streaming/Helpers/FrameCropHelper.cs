@@ -17,25 +17,25 @@ internal static class FrameCropHelper
             var analysis = DetectAlphaBounds(frame);
             alphaBounds = analysis.Bounds;
 
-            AppOutput.WriteLine(
+            OpenCampfireOutput.WriteLine(
                 $"Alpha detector: bounds={FormatBounds(alphaBounds)}, transparent={analysis.TransparentPixels:N0}/{analysis.TotalPixels:N0}, " +
                 $"alpha range={analysis.MinAlpha}-{analysis.MaxAlpha}");
         }
 
         var rgbBounds = DetectNonBlackBounds(frame, BlackThreshold);
-        AppOutput.WriteLine($"RGB detector:   bounds={FormatBounds(rgbBounds)} (threshold {BlackThreshold})");
+        OpenCampfireOutput.WriteLine($"RGB detector:   bounds={FormatBounds(rgbBounds)} (threshold {BlackThreshold})");
 
         if (frame.Format == PixelFormat.Bgra)
             return SelectLargestCrop(frame, alphaBounds, rgbBounds);
 
         if (rgbBounds is null)
         {
-            AppOutput.WriteLine("BGRX: RGB detection found no valid bounds. Falling back to full frame.");
-            AppOutput.WriteLine("No RGB bounds; using full frame.");
+            OpenCampfireOutput.WriteLine("BGRX: RGB detection found no valid bounds. Falling back to full frame.");
+            OpenCampfireOutput.WriteLine("No RGB bounds; using full frame.");
             return GetFullBounds(frame);
         }
 
-        AppOutput.WriteLine("Using RGB-detected bounds (BGRX; alpha ignored).");
+        OpenCampfireOutput.WriteLine("Using RGB-detected bounds (BGRX; alpha ignored).");
         return rgbBounds.Value;
     }
 
@@ -48,17 +48,17 @@ internal static class FrameCropHelper
         {
             if (rgbBounds is not { } rgbOnly)
             {
-                AppOutput.WriteLine("BGRA: Neither detector found valid bounds. Falling back to full frame.");
+                OpenCampfireOutput.WriteLine("BGRA: Neither detector found valid bounds. Falling back to full frame.");
                 return GetFullBounds(frame);
             }
 
-            AppOutput.WriteLine($"BGRA discrepancy: alpha found no bounds; RGB found {FormatBounds(rgbOnly)}. Using RGB.");
+            OpenCampfireOutput.WriteLine($"BGRA discrepancy: alpha found no bounds; RGB found {FormatBounds(rgbOnly)}. Using RGB.");
             return rgbOnly;
         }
 
         if (rgbBounds is not { } rgb)
         {
-            AppOutput.WriteLine($"BGRA discrepancy: RGB found no bounds; alpha found {FormatBounds(alpha)}. Using alpha.");
+            OpenCampfireOutput.WriteLine($"BGRA discrepancy: RGB found no bounds; alpha found {FormatBounds(alpha)}. Using alpha.");
             return alpha;
         }
 
@@ -68,17 +68,17 @@ internal static class FrameCropHelper
             long rgbArea = GetArea(rgb);
             var selected = alphaArea >= rgbArea ? alpha : rgb;
 
-            AppOutput.WriteLine(
+            OpenCampfireOutput.WriteLine(
                 "BGRA discrepancy detected.\n" +
                 $"Alpha: {FormatBounds(alphaBounds)} (area {alphaArea:N0})\n" +
                 $"RGB:   {FormatBounds(rgbBounds)} (area {rgbArea:N0})\n" +
                 $"Selected: {FormatBounds(selected)} (largest area {GetArea(selected):N0})");
 
-            AppOutput.WriteLine($"Detector disagreement; selected largest bounds: {FormatBounds(selected)}");
+            OpenCampfireOutput.WriteLine($"Detector disagreement; selected largest bounds: {FormatBounds(selected)}");
             return selected;
         }
 
-        AppOutput.WriteLine("Alpha and RGB detectors agree.");
+        OpenCampfireOutput.WriteLine("Alpha and RGB detectors agree.");
         return alpha;
     }
 

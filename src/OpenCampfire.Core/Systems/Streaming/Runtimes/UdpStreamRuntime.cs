@@ -30,7 +30,7 @@ internal sealed class UdpStreamRuntime : IAsyncDisposable
         udp.Client.SendBufferSize = 4 * 1024 * 1024;
 
         subscriptionTask = ReceiveSubscriptionsAsync(shutdown.Token);
-        AppOutput.WriteLine($"UDP stream listening on 0.0.0.0:{port}; topic: {topic}");
+        OpenCampfireOutput.WriteLine($"UDP stream listening on 0.0.0.0:{port}; topic: {topic}");
     }
 
     public async Task<int> PublishAsync(
@@ -88,7 +88,7 @@ internal sealed class UdpStreamRuntime : IAsyncDisposable
                     lock (subscribersLock)
                         subscribers.Remove(destination);
 
-                    AppOutput.WriteErrorLine(
+                    OpenCampfireOutput.WriteErrorLine(
                         $"Removing unreachable stream subscriber {destination}: {exception.Message}");
                 }
             }
@@ -148,7 +148,7 @@ internal sealed class UdpStreamRuntime : IAsyncDisposable
                 added = subscribers.Add(packet.RemoteEndPoint);
 
             if (added)
-                AppOutput.WriteLine($"Subscriber joined: {packet.RemoteEndPoint}");
+                OpenCampfireOutput.WriteLine($"Subscriber joined: {packet.RemoteEndPoint}");
         }
     }
 }

@@ -8,9 +8,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- Only the composition root (App) pins the writers on the facade via
-         internal AppOutput.Initialize / FacadeAppOutput. -->
-    <InternalsVisibleTo Include="OpenCampfire.App" />
     <InternalsVisibleTo Include="OpenCampfire.Core.Tests" />
   </ItemGroup>
 

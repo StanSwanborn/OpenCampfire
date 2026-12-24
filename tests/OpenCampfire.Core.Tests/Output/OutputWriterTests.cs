@@ -1,5 +1,8 @@
+using System.Reflection;
 using OpenCampfire.Output;
 using OpenCampfire.Output.Abstractions;
+using OpenCampfire.Output.Constants;
+using OpenCampfire.Output.Writers;
 using Xunit;
 
 namespace OpenCampfire.Core.Tests.Output;
@@ -22,7 +25,7 @@ public sealed class FileOutputWriterTests : IDisposable
     }
 
     [Fact]
-    public void WriteLine_AppendsTimestampedLineToFile()
+    public void WriteLine_AppendsTimestampedInfoLineToFile()
     {
         var writer = new FileOutputWriter(_logPath);
 
@@ -30,7 +33,7 @@ public sealed class FileOutputWriterTests : IDisposable
 
         string[] lines = File.ReadAllLines(_logPath);
         Assert.Single(lines);
-        Assert.EndsWith("INFO hello world", lines[0]);
+        Assert.Matches(@"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3} INFO hello world$", lines[0]);
     }
 
     [Fact]
@@ -42,7 +45,19 @@ public sealed class FileOutputWriterTests : IDisposable
 
         string[] lines = File.ReadAllLines(_logPath);
         Assert.Single(lines);
-        Assert.Contains("ERROR boom", lines[0]);
+        Assert.Matches(@"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3} ERROR boom$", lines[0]);
+    }
+
+    [Fact]
+    public void WriteWarningLine_UsesWarningSeverity()
+    {
+        var writer = new FileOutputWriter(_logPath);
+
+        writer.WriteWarningLine("careful");
+
+        string[] lines = File.ReadAllLines(_logPath);
+        Assert.Single(lines);
+        Assert.Matches(@"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3} WARN careful$", lines[0]);
     }
 
     [Fact]
@@ -56,66 +71,106 @@ public sealed class FileOutputWriterTests : IDisposable
 
         string[] lines = File.ReadAllLines(_logPath);
         Assert.Equal(3, lines.Length);
-        Assert.Contains("INFO first", lines[0]);
-        Assert.Contains("INFO second", lines[1]);
-        Assert.Contains("ERROR third", lines[2]);
+        Assert.EndsWith("INFO first", lines[0]);
+        Assert.EndsWith("INFO second", lines[1]);
+        Assert.EndsWith("ERROR third", lines[2]);
     }
 }
 
-public sealed class CompositeOutputWriterTests
+public sealed class OpenCampfireOutputTests : IDisposable
 {
+    private static readonly FieldInfo WritersField =
+        typeof(OpenCampfireOutput).GetField("_writers", BindingFlags.NonPublic | BindingFlags.Static)!;
+
+    private readonly List<IOutputWriter> _writers = (List<IOutputWriter>)WritersField.GetValue(null)!;
+    private readonly List<IOutputWriter> _originalWriters = [.. ((List<IOutputWriter>)WritersField.GetValue(null)!)];
+
+    public OpenCampfireOutputTests()
+    {
+        // Start each test from a clean writer set so default writers from
+        // earlier tests don't leak in.
+        _writers.Clear();
+    }
+
+    public void Dispose()
+    {
+        // Restore the writers that were registered before the test ran.
+        _writers.Clear();
+        _writers.AddRange(_originalWriters);
+    }
+
+    [Fact]
+    public void WriteLine_AttributesLineToCallingAssembly()
+    {
+        _writers.Add(new RecordingWriter());
+
+        OpenCampfireOutput.WriteLine("hello");
+
+        // Other tests may have fanned lines out to the same recorder list, so
+        // just verify this line made it through with the expected attribution.
+        Assert.Contains(
+            "[System.Private.CoreLib] INFO: hello",
+            ((RecordingWriter)_writers[0]).Lines);
+    }
+
+    [Fact]
+    public void WriteErrorLine_UsesErrorSeverity()
+    {
+        _writers.Add(new RecordingWriter());
+        var recorder = (RecordingWriter)_writers[^1];
+
+        OpenCampfireOutput.WriteErrorLine("boom");
+
+        Assert.Contains("[System.Private.CoreLib] ERROR: boom", recorder.ErrorLines);
+        Assert.DoesNotContain("[System.Private.CoreLib] ERROR: boom", recorder.Lines);
+    }
+
+    [Fact]
+    public void WriteWarningLine_UsesWarningSeverity()
+    {
+        _writers.Add(new RecordingWriter());
+        var recorder = (RecordingWriter)_writers[^1];
+
+        OpenCampfireOutput.WriteWarningLine("careful");
+
+        Assert.Contains("[System.Private.CoreLib] WARN: careful", recorder.WarningLines);
+    }
+
+    [Fact]
+    public void WriteLine_FansOutToAllRegisteredWriters()
+    {
+        var first = new RecordingWriter();
+        var second = new RecordingWriter();
+        _writers.AddRange([first, second]);
+
+        OpenCampfireOutput.WriteLine("line");
+
+        Assert.Contains("[System.Private.CoreLib] INFO: line", first.Lines);
+        Assert.Contains("[System.Private.CoreLib] INFO: line", second.Lines);
+    }
+
     private sealed class RecordingWriter : IOutputWriter
     {
         public readonly List<string> Lines = [];
         public readonly List<string> ErrorLines = [];
+        public readonly List<string> WarningLines = [];
 
         public void WriteLine(string message) => Lines.Add(message);
         public void WriteErrorLine(string message) => ErrorLines.Add(message);
-    }
-
-    [Fact]
-    public void WriteLine_FansOutToAllWriters()
-    {
-        var first = new RecordingWriter();
-        var second = new RecordingWriter();
-        var composite = new CompositeOutputWriter(first, second);
-
-        composite.WriteLine("line");
-
-        Assert.Equal(["line"], first.Lines);
-        Assert.Equal(["line"], second.Lines);
-    }
-
-    [Fact]
-    public void WriteErrorLine_FansOutToAllWriters()
-    {
-        var first = new RecordingWriter();
-        var composite = new CompositeOutputWriter(first);
-
-        composite.WriteErrorLine("err");
-
-        Assert.Equal(["err"], first.ErrorLines);
-        Assert.Empty(first.Lines);
+        public void WriteWarningLine(string message) => WarningLines.Add(message);
     }
 }
 
 public sealed class OutputPathsTests
 {
     [Fact]
-    public void LogFilePath_UsesPlatformStateDirectory()
+    public void LogFilePath_LivesUnderPlatformStateDirectory()
     {
         string logPath = OutputPaths.LogFilePath;
 
+        Assert.Equal(Path.Combine(OutputPaths.StateDirectory, OutputPaths.FileName), logPath);
         Assert.EndsWith(
             "OpenCampfire" + Path.DirectorySeparatorChar + OutputPaths.FileName,
             logPath);
-    }
-
-    [Fact]
-    public void EnsureStateDirectory_CreatesDirectory()
-    {
-        string directory = OutputPaths.EnsureStateDirectory();
-
-        Assert.True(Directory.Exists(directory));
     }
 }

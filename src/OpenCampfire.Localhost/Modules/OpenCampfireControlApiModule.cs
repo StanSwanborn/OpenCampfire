@@ -1,10 +1,10 @@
+using OpenCampfire.Output.Abstractions;
+using OpenCampfire.Core.Abstractions;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Mvc;
-using OpenCampfire.Core.Abstractions;
 using OpenCampfire.Core.Models;
-using OpenCampfire.Output;
-using OpenCampfire.Output.Abstractions;
 using OpenCampfire.Contracts;
+using OpenCampfire.Output;
 
 namespace OpenCampfire.Localhost.Modules;
 
@@ -27,31 +27,39 @@ public static class OpenCampfireControlApiModule
         return services;
     }
 
-    public static IResult Logs(IAppOutput output, int count = 500)
+    public static IResult Logs(int count = 500)
     {
         if (count is < 1 or > 5000)
             count = 500;
 
-        string logPath = AppOutput.LogFilePath ?? OutputPaths.LogFilePath;
+        IReadOnlyList<string> logPaths = OpenCampfireOutput.LogFilePaths;
+        var responses = new List<OpenCampfireLogsResponse>(logPaths.Count);
 
-        if (!File.Exists(logPath))
-            return TypedResults.Ok(new OpenCampfireLogsResponse(logPath, false, 0, []));
-
-        string[] lines = File.ReadAllLines(logPath);
-        var entries = new List<OpenCampfireLogEntry>();
-
-        for (int i = lines.Length - 1; i >= 0 && entries.Count < count; i--)
+        foreach (string logPath in logPaths)
         {
-            string line = lines[i];
-            Match match = LogLine.Match(line);
-            entries.Add(match.Success
-                ? new OpenCampfireLogEntry(match.Groups["timestamp"].Value, match.Groups["severity"].Value, match.Groups["message"].Value)
-                : new OpenCampfireLogEntry(string.Empty, string.Empty, line));
+            if (!File.Exists(logPath))
+            {
+                responses.Add(new OpenCampfireLogsResponse(logPath, false, 0, []));
+                continue;
+            }
+
+            string[] lines = File.ReadAllLines(logPath);
+            var entries = new List<OpenCampfireLogEntry>();
+
+            for (int i = lines.Length - 1; i >= 0 && entries.Count < count; i--)
+            {
+                string line = lines[i];
+                Match match = LogLine.Match(line);
+                entries.Add(match.Success
+                    ? new OpenCampfireLogEntry(match.Groups["timestamp"].Value, match.Groups["severity"].Value, match.Groups["message"].Value)
+                    : new OpenCampfireLogEntry(string.Empty, string.Empty, line));
+            }
+
+            entries.Reverse();
+            responses.Add(new OpenCampfireLogsResponse(logPath, true, lines.Length, entries));
         }
 
-        entries.Reverse();
-
-        return TypedResults.Ok(new OpenCampfireLogsResponse(logPath, true, lines.Length, entries));
+        return TypedResults.Ok(responses);
     }
 
     public static async Task<IResult> Status(IOpenCampfire openCampfire) => TypedResults.Ok(ToResponse(openCampfire.Status));

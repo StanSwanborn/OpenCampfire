@@ -23,11 +23,11 @@ internal sealed class DiscordService : IDiscordService
         _discordClient.SetApplicationId(discordOptions.Value.ApplicationId);
 
         _discordClient.AddLogCallback((message, severity) =>
-            AppOutput.WriteLine($"[{severity}] {message}"), LoggingSeverity.Info
+            OpenCampfireOutput.WriteLine($"[{severity}] {message}"), LoggingSeverity.Info
         );
 
         _discordClient.SetStatusChangedCallback((status, error, errorDetail) =>
-            AppOutput.WriteLine($"Status changed: {status}, Error: {error}, Detail: {errorDetail}")
+            OpenCampfireOutput.WriteLine($"Status changed: {status}, Error: {error}, Detail: {errorDetail}")
         );
     }
 

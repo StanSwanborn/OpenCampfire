@@ -9,7 +9,7 @@ internal class NATAdapter(NATOptions natOptions)
 {
     public Task<IPEndPoint> GetPublicEndpointAsync(CancellationToken cancellationToken = default)
     {
-        AppOutput.WriteLine("Retrieving public UDP endpoint...");
+        OpenCampfireOutput.WriteLine("Retrieving public UDP endpoint...");
 
         foreach (var (name, server) in natOptions.NATServers)
         {
@@ -17,7 +17,7 @@ internal class NATAdapter(NATOptions natOptions)
 
             try
             {
-                AppOutput.WriteLine($"Querying {name} ({server})...");
+                OpenCampfireOutput.WriteLine($"Querying {name} ({server})...");
                 var parts = server.Split(':');
                 var host = parts[0];
                 var port = int.Parse(parts[1]);
@@ -26,7 +26,7 @@ internal class NATAdapter(NATOptions natOptions)
 
                 if (publicEndpoint is not null)
                 {
-                    AppOutput.WriteLine($"✓ Public endpoint: {publicEndpoint}");
+                    OpenCampfireOutput.WriteLine($"✓ Public endpoint: {publicEndpoint}");
                     return Task.FromResult(publicEndpoint);
                 }
             }
@@ -36,7 +36,7 @@ internal class NATAdapter(NATOptions natOptions)
             }
             catch (Exception ex)
             {
-                AppOutput.WriteLine($"✗ STUN server {name} failed: {ex.Message}");
+                OpenCampfireOutput.WriteLine($"✗ STUN server {name} failed: {ex.Message}");
             }
         }
 
