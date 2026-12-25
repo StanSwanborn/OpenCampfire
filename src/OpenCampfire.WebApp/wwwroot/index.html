@@ -29,7 +29,14 @@
             font-size: 0.85rem;
         }
 
-        .developer-link a {
+        .settings-link {
+            position: fixed;
+            bottom: 1rem;
+            right: 1rem;
+            font-size: 0.85rem;
+        }
+
+        .developer-link a, .settings-link a {
             color: #7fb3ff;
             text-decoration: none;
         }
@@ -77,6 +84,9 @@
         <div class="developer-link">
             <a href="/developer.html">Developer &rsaquo; Logs</a>
         </div>
+        <div class="settings-link">
+            <a href="/settings.html">Settings &rsaquo; Configuration</a>
+        </div>
     </div>
 
     <script>
@@ -85,31 +95,82 @@
         const controlsElement = document.getElementById("controls");
         const contentElement = document.getElementById("content");
 
-        function addButton(label, endpoint) {
+        async function postCommand(endpoint, body) {
+            const response = await fetch(endpoint, {
+                method: "POST",
+                headers: body ? { "Content-Type": "application/json" } : undefined,
+                body: body ? JSON.stringify(body) : undefined
+            });
+
+            let result = null;
+            try {
+                result = await response.json();
+            }
+            catch {
+                result = null;
+            }
+
+            if (!response.ok) {
+                const error = new Error(
+                    (result && (result.detail || result.title)) || "The command failed."
+                );
+                error.status = response.status;
+                error.body = result;
+                throw error;
+            }
+
+            return result;
+        }
+
+        async function startStream() {
+            errorElement.textContent = "";
+
+            let challenge = null;
+            try {
+                await postCommand("/api/stream/start");
+                await loadStatus();
+                return;
+            }
+            catch (error) {
+                // 409 challenge: Discord integration is enabled but could not
+                // be reached. Ask whether to continue streaming without it.
+                if (error.status !== 409 || !error.body || !error.body.challengeId) {
+                    errorElement.textContent = error.message;
+                    return;
+                }
+                challenge = error.body;
+            }
+
+            const confirmed = window.confirm(
+                challenge.detail +
+                "\n\nOK = continue streaming without Discord.\nCancel = abort."
+            );
+
+            try {
+                await postCommand("/api/stream/start/confirm", {
+                    challengeId: challenge.challengeId,
+                    continue: confirmed
+                });
+                await loadStatus();
+            }
+            catch (error) {
+                errorElement.textContent = error.message;
+            }
+        }
+
+        function addButton(label, onClick) {
             const button = document.createElement("button");
             button.textContent = label;
             button.addEventListener("click", async () => {
                 errorElement.textContent = "";
                 button.disabled = true;
-
                 try {
-                    const response = await fetch(endpoint, { method: "POST" });
-                    const result = await response.json();
-
-                    if (!response.ok) {
-                        throw new Error(result.detail || "The command failed.");
-                    }
-
-                    await loadStatus();
-                }
-                catch (error) {
-                    errorElement.textContent = error.message;
+                    await onClick();
                 }
                 finally {
                     button.disabled = false;
                 }
             });
-
             controlsElement.append(button);
         }
 
@@ -124,15 +185,17 @@
                 const status = await response.json();
                 statusElement.textContent = status.connected
                     ? "Connected to Discord."
-                    : `Disconnected${status.lastError ? `: ${status.lastError}` : "."}`;
+                    : status.discordIntegrationEnabled
+                        ? `Not connected to Discord${status.lastError ? `: ${status.lastError}` : "."}`
+                        : "Discord integration is disabled for this install.";
                 controlsElement.replaceChildren();
 
+                addButton("Start stream", startStream);
                 if (status.connected) {
-                    addButton("Start stream", "/api/stream/start");
-                    addButton("Stop stream", "/api/stream/stop");
-                }
-                else {
-                    addButton("Start / retry Discord connection", "/api/discord/start");
+                    addButton("Stop stream", async () => {
+                        await postCommand("/api/stream/stop");
+                        await loadStatus();
+                    });
                 }
             }
             catch (error) {

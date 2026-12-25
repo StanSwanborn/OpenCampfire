@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>OpenCampfire — Settings</title>
+
+    <style>
+        body {
+            font-family: sans-serif;
+            background: #111;
+            color: #eee;
+            min-height: 100vh;
+            margin: 0;
+            padding: 1.5rem;
+        }
+
+        h1 {
+            font-size: 1.25rem;
+            margin: 0 0 0.25rem;
+        }
+
+        .crumb {
+            color: #999;
+            font-size: 0.85rem;
+            margin: 0 0 1rem;
+        }
+
+        .crumb a {
+            color: #7fb3ff;
+            text-decoration: none;
+        }
+
+        .setting {
+            background: #222;
+            border-radius: 12px;
+            padding: 1rem 1.25rem;
+            margin: 0 0 1rem;
+            max-width: 40rem;
+        }
+
+        .setting h2 {
+            font-size: 1rem;
+            margin: 0 0 0.25rem;
+        }
+
+        .setting .key {
+            font-family: monospace;
+            font-size: 0.75rem;
+            color: #888;
+            margin: 0 0 0.5rem;
+        }
+
+        .setting p.description {
+            font-size: 0.85rem;
+            color: #bbb;
+            margin: 0 0 0.75rem;
+        }
+
+        .setting .current {
+            font-size: 0.8rem;
+            color: #7fb3ff;
+            margin: 0.5rem 0 0;
+        }
+
+        button {
+            padding: 0.5rem 0.9rem;
+            cursor: pointer;
+        }
+
+        select, input[type="text"] {
+            background: #111;
+            color: #eee;
+            border: 1px solid #444;
+            border-radius: 6px;
+            padding: 0.5rem;
+            min-width: 16rem;
+        }
+
+        .error {
+            color: #ff6b6b;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>OpenCampfire — Settings</h1>
+    <p class="crumb"><a href="/">&lsaquo; Back to OpenCampfire</a></p>
+    <p id="error" class="error" role="alert"></p>
+    <div id="settings"></div>
+
+    <script>
+        const errorElement = document.getElementById("error");
+        const settingsElement = document.getElementById("settings");
+
+        async function loadSettings() {
+            errorElement.textContent = "";
+
+            let settings;
+            try {
+                const response = await fetch("/api/settings");
+                if (!response.ok) throw new Error("Failed to load settings.");
+                settings = await response.json();
+            }
+            catch (error) {
+                errorElement.textContent = error.message;
+                return;
+            }
+
+            settingsElement.replaceChildren();
+
+            if (!settings || settings.length === 0) {
+                const empty = document.createElement("p");
+                empty.textContent = "No settings are templated.";
+                settingsElement.append(empty);
+                return;
+            }
+
+            for (const setting of settings)
+                settingsElement.append(renderSetting(setting));
+        }
+
+        function renderSetting(setting) {
+            const card = document.createElement("div");
+            card.className = "setting";
+
+            const heading = document.createElement("h2");
+            heading.textContent = setting.label;
+            card.append(heading);
+
+            const key = document.createElement("p");
+            key.className = "key";
+            key.textContent = setting.key;
+            card.append(key);
+
+            const description = document.createElement("p");
+            description.className = "description";
+            description.textContent = setting.description;
+            card.append(description);
+
+            const control = renderControl(setting);
+            if (control) card.append(control);
+
+            const current = document.createElement("p");
+            current.className = "current";
+            current.textContent = `Current value: ${setting.value ?? "(unset)"}`;
+            card.append(current);
+
+            return card;
+        }
+
+        function renderControl(setting) {
+            if (setting.type === "bool")
+                return renderBoolControl(setting);
+            if (setting.type === "enum")
+                return renderEnumControl(setting);
+            return renderStringControl(setting);
+        }
+
+        function renderBoolControl(setting) {
+            const save = makeSaveButton(setting, () => "true");
+            const saveFalse = makeSaveButton(setting, () => "false");
+            save.textContent = "Enable";
+            saveFalse.textContent = "Disable";
+            const row = document.createElement("p");
+            row.append(save, document.createTextNode(" "), saveFalse);
+            return row;
+        }
+
+        function renderEnumControl(setting) {
+            const select = document.createElement("select");
+            for (const option of setting.options ?? [])
+                select.append(new Option(option, option));
+
+            const save = makeSaveButton(setting, () => select.value);
+            const row = document.createElement("p");
+            row.append(select, document.createTextNode(" "), save);
+            return row;
+        }
+
+        function renderStringControl(setting) {
+            const input = document.createElement("input");
+            input.type = "text";
+            input.value = setting.value ?? "";
+
+            const save = makeSaveButton(setting, () => input.value.trim());
+            const row = document.createElement("p");
+            row.append(input, document.createTextNode(" "), save);
+            return row;
+        }
+
+        function makeSaveButton(setting, getValue) {
+            const button = document.createElement("button");
+            button.textContent = "Save";
+            button.addEventListener("click", async () => {
+                errorElement.textContent = "";
+                button.disabled = true;
+
+                try {
+                    await fetch(`/api/settings/${encodeURIComponent(setting.key)}`, {
+                        method: "PUT",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ value: getValue() })
+                    }).then(async response => {
+                        if (response.ok) return;
+                        const problem = await response.json().catch(() => null);
+                        throw new Error(
+                            (problem && (problem.detail || problem.title)) ||
+                            "The setting could not be saved.");
+                    });
+
+                    await loadSettings();
+                }
+                catch (error) {
+                    errorElement.textContent = error.message;
+                }
+                finally {
+                    button.disabled = false;
+                }
+            });
+
+            return button;
+        }
+
+        loadSettings();
+    </script>
+</body>
+</html>

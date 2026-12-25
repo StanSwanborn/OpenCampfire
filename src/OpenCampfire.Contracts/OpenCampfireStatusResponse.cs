@@ -4,6 +4,7 @@ namespace OpenCampfire.Contracts;
 public sealed record OpenCampfireStatusResponse(
     string ConnectionState,
     bool Connected,
+    bool DiscordIntegrationEnabled,
     string? LastError,
     IReadOnlyList<string> AvailableCommands
 );

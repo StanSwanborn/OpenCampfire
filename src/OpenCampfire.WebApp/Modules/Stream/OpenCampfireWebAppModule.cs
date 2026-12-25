@@ -7,7 +7,7 @@ using System.Text.Json;
 using System.Text;
 using System.Net;
 
-namespace OpenCampfire.Localhost.Modules;
+namespace OpenCampfire.WebApp.Modules;
 
 /// <summary>
 /// The browser-facing web app: the /ws WebSocket hub, the /stream/watch viewer

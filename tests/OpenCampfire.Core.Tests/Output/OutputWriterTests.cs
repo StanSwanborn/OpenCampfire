@@ -1,8 +1,8 @@
-using System.Reflection;
-using OpenCampfire.Output;
 using OpenCampfire.Output.Abstractions;
 using OpenCampfire.Output.Constants;
 using OpenCampfire.Output.Writers;
+using OpenCampfire.Output;
+using System.Reflection;
 using Xunit;
 
 namespace OpenCampfire.Core.Tests.Output;
@@ -109,7 +109,7 @@ public sealed class OpenCampfireOutputTests : IDisposable
         // Other tests may have fanned lines out to the same recorder list, so
         // just verify this line made it through with the expected attribution.
         Assert.Contains(
-            "[System.Private.CoreLib] INFO: hello",
+            "[OpenCampfire.Core.Tests] INFO: hello",
             ((RecordingWriter)_writers[0]).Lines);
     }
 
@@ -121,8 +121,8 @@ public sealed class OpenCampfireOutputTests : IDisposable
 
         OpenCampfireOutput.WriteErrorLine("boom");
 
-        Assert.Contains("[System.Private.CoreLib] ERROR: boom", recorder.ErrorLines);
-        Assert.DoesNotContain("[System.Private.CoreLib] ERROR: boom", recorder.Lines);
+        Assert.Contains("[OpenCampfire.Core.Tests] ERROR: boom", recorder.ErrorLines);
+        Assert.DoesNotContain("[OpenCampfire.Core.Tests] ERROR: boom", recorder.Lines);
     }
 
     [Fact]
@@ -133,7 +133,7 @@ public sealed class OpenCampfireOutputTests : IDisposable
 
         OpenCampfireOutput.WriteWarningLine("careful");
 
-        Assert.Contains("[System.Private.CoreLib] WARN: careful", recorder.WarningLines);
+        Assert.Contains("[OpenCampfire.Core.Tests] WARN: careful", recorder.WarningLines);
     }
 
     [Fact]
@@ -145,8 +145,8 @@ public sealed class OpenCampfireOutputTests : IDisposable
 
         OpenCampfireOutput.WriteLine("line");
 
-        Assert.Contains("[System.Private.CoreLib] INFO: line", first.Lines);
-        Assert.Contains("[System.Private.CoreLib] INFO: line", second.Lines);
+        Assert.Contains("[OpenCampfire.Core.Tests] INFO: line", first.Lines);
+        Assert.Contains("[OpenCampfire.Core.Tests] INFO: line", second.Lines);
     }
 
     private sealed class RecordingWriter : IOutputWriter

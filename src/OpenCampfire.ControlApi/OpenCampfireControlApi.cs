@@ -1,31 +1,35 @@
-using OpenCampfire.Output.Abstractions;
+using Microsoft.Extensions.DependencyInjection;
 using OpenCampfire.Core.Abstractions;
+using OpenCampfire.Core.Settings;
 using System.Text.RegularExpressions;
+using Microsoft.Extensions.Hosting;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using OpenCampfire.Core.Exceptions;
 using OpenCampfire.Core.Models;
 using OpenCampfire.Contracts;
 using OpenCampfire.Output;
 
-namespace OpenCampfire.Localhost.Modules;
+namespace OpenCampfire.ControlApi;
 
 /// <summary>
 /// The loopback control API: the /api endpoints that the terminal CLI and the
 /// browser UI use to operate the app.
 /// </summary>
-public static class OpenCampfireControlApiModule
+public static class OpenCampfireControlApi
 {
     private static readonly Regex LogLine = new(
         @"^(?<timestamp>\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(?:\.\d{3})?) (?<severity>[A-Z]+) (?<message>.*)$",
-        RegexOptions.Compiled);
+        RegexOptions.Compiled
+    );
 
     /// <summary>
-    /// Registers the control API's DI services. Kept as a seam for future
-    /// control-API services.
+    /// Registers the control API's DI services. 
+    /// Kept as a seam for future control-API services.
     /// </summary>
-    public static IServiceCollection AddOpenCampfireControlApi(this IServiceCollection services)
-    {
-        return services;
-    }
+    public static IServiceCollection AddOpenCampfireControlApi(this IServiceCollection services) => services;
 
     public static IResult Logs(int count = 500)
     {
@@ -62,18 +66,55 @@ public static class OpenCampfireControlApiModule
         return TypedResults.Ok(responses);
     }
 
-    public static async Task<IResult> Status(IOpenCampfire openCampfire) => TypedResults.Ok(ToResponse(openCampfire.Status));
+    public static async Task<IResult> Status(IOpenCampfire openCampfire) =>
+        TypedResults.Ok(ToResponse(openCampfire.Status, openCampfire.IsDiscordIntegrationEnabled));
 
     public static async Task<IResult> DiscordConnect(IOpenCampfire openCampfire, CancellationToken cancellationToken)
     {
         await openCampfire.ConnectAsync(cancellationToken);
-        return TypedResults.Ok(ToResponse(openCampfire.Status));
+        return TypedResults.Ok(ToResponse(openCampfire.Status, openCampfire.IsDiscordIntegrationEnabled));
     }
 
     public static async Task<IResult> StreamingStart(IOpenCampfire openCampfire, CancellationToken cancellationToken)
     {
-        await openCampfire.StartStreamingAsync(cancellationToken);
+        try
+        {
+            await openCampfire.StartStreamingAsync(cancellationToken);
+        }
+        catch (OpenCampfireStreamChallengeException challenge)
+        {
+            // Discord is enabled for this install but unreachable: hand the
+            // client the continue-anyways/cancel choice.
+            return TypedResults.Conflict(new OpenCampfireStreamChallengeResponse(
+                challenge.ChallengeId,
+                challenge.Message));
+        }
+        catch (OpenCampfireNotConnectedException)
+        {
+            // Integration is disabled for this install; streaming proceeds
+            // without Discord and no challenge is raised.
+        }
+
         return TypedResults.Ok(new OpenCampfireOperationResponse("Streaming started."));
+    }
+
+    public static IResult StreamingStartConfirm(
+        OpenCampfireStreamChallengeConfirmRequest request,
+        IOpenCampfire openCampfire)
+    {
+        if (!openCampfire.ResolveStreamChallenge(request.ChallengeId, request.Continue))
+        {
+            return TypedResults.NotFound(new ProblemDetails
+            {
+                Status = StatusCodes.Status404NotFound,
+                Title = "Unknown challenge",
+                Detail = "The stream challenge is no longer pending."
+            });
+        }
+
+        return TypedResults.Ok(new OpenCampfireOperationResponse(request.Continue
+            ? "Streaming will continue without Discord."
+            : "Stream start cancelled."));
     }
 
     public static async Task<IResult> StreamingStop(IOpenCampfire openCampfire, CancellationToken cancellationToken)
@@ -81,6 +122,42 @@ public static class OpenCampfireControlApiModule
         await openCampfire.StopStreamingAsync(cancellationToken);
         return TypedResults.Ok(new OpenCampfireOperationResponse("Streaming stopped."));
     }
+
+    /// <summary>
+    /// Lists every templated setting paired with its current value. The
+    /// dynamic settings page is rendered entirely from these descriptors.
+    /// </summary>
+    public static IResult GetSettings(ConfigSettingService settings) =>
+        TypedResults.Ok(settings.GetDescriptors().Select(ToDescriptor).ToArray());
+
+    /// <summary>
+    /// Validates and persists an edit to a templated setting. Returns 404 when
+    /// the key is not templated and 400 when the value fails validation.
+    /// </summary>
+    public static IResult UpdateSetting(
+        string key,
+        OpenCampfireSettingUpdateRequest request,
+        ConfigSettingService settings)
+    {
+        if (settings.TryUpdate(key, request.Value))
+            return TypedResults.Ok(new OpenCampfireOperationResponse($"Setting '{key}' updated."));
+
+        return TypedResults.BadRequest(new ProblemDetails
+        {
+            Status = StatusCodes.Status400BadRequest,
+            Title = "Invalid setting",
+            Detail = $"'{key}' is not a known setting, or the value does not satisfy its template."
+        });
+    }
+
+    private static OpenCampfireSettingDescriptor ToDescriptor(ConfigSettingDescriptor descriptor) =>
+        new(
+            descriptor.Key,
+            descriptor.Type.ToString().ToLowerInvariant(),
+            descriptor.Label,
+            descriptor.Description,
+            descriptor.Options,
+            descriptor.Value);
 
     public static IResult AppStop(IHostApplicationLifetime lifetime)
     {
@@ -107,14 +184,23 @@ public static class OpenCampfireControlApiModule
         api.MapPost("/discord/connect", DiscordConnect)
             .WithName("StartDiscordConnection")
             .WithSummary("Connect OpenCampfire to Discord")
-            .WithDescription("Attempts Discord authorization and connection, or retries after a failure.")
-            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+            .WithDescription("Attempts Discord authorization and connection. Only allowed while the persistent [DISCORD] integration setting is enabled.")
+            .Produces<OpenCampfireStatusResponse>()
+            .ProducesProblem(StatusCodes.Status409Conflict);
 
         api.MapPost("/stream/start", StreamingStart)
             .WithName("StartOpenCampfireStream")
             .WithSummary("Start streaming")
-            .WithDescription("Starts screen streaming through the OpenCampfire core.")
-            .Produces<OpenCampfireOperationResponse>();
+            .WithDescription("Starts screen streaming. When Discord integration is enabled but unreachable, returns a 409 challenge that must be confirmed via /api/stream/start/confirm.")
+            .Produces<OpenCampfireOperationResponse>()
+            .Produces<OpenCampfireStreamChallengeResponse>(StatusCodes.Status409Conflict);
+
+        api.MapPost("/stream/start/confirm", StreamingStartConfirm)
+            .WithName("ConfirmOpenCampfireStreamStart")
+            .WithSummary("Answer a stream-start challenge")
+            .WithDescription("Confirms that streaming continues without Discord, or cancels the start.")
+            .Produces<OpenCampfireOperationResponse>()
+            .ProducesProblem(StatusCodes.Status404NotFound);
 
         api.MapPost("/stream/stop", StreamingStop)
             .WithName("StopOpenCampfireStream")
@@ -127,6 +213,19 @@ public static class OpenCampfireControlApiModule
             .WithSummary("Stop the OpenCampfire app")
             .WithDescription("Gracefully shuts down the running OpenCampfire.App process.")
             .Produces<OpenCampfireOperationResponse>();
+
+        api.MapGet("/settings", GetSettings)
+            .WithName("GetOpenCampfireSettings")
+            .WithSummary("List the templated settings and their current values")
+            .WithDescription("Returns one descriptor per compile-time settings template; the settings page is rendered from these.")
+            .Produces<IReadOnlyList<OpenCampfireSettingDescriptor>>();
+
+        api.MapPut("/settings/{key}", UpdateSetting)
+            .WithName("UpdateOpenCampfireSetting")
+            .WithSummary("Update a templated setting")
+            .WithDescription("Validates the value against the setting's compile-time template and persists it to OpenCampfire.config.")
+            .Produces<OpenCampfireOperationResponse>()
+            .ProducesProblem(StatusCodes.Status400BadRequest);
 
         api.MapGet("/stream/resolve", ResolveStream)
             .WithName("ResolveStreamTicket")
@@ -175,16 +274,19 @@ public static class OpenCampfireControlApiModule
         return int.TryParse(ticket[(separator + 1)..], out port);
     }
 
-    private static OpenCampfireStatusResponse ToResponse(OpenCampfireRuntimeStatus status)
+    private static OpenCampfireStatusResponse ToResponse(
+        OpenCampfireRuntimeStatus status,
+        bool discordIntegrationEnabled)
     {
         List<string> commands = [.. status.IsConnected
             ? new[] { "stream start", "stream stop" }
-            : new[] { "start" }];
+            : new[] { "stream start" }];
         commands.Add("shutdown");
 
         return new OpenCampfireStatusResponse(
             status.ConnectionState.ToString().ToLowerInvariant(),
             status.IsConnected,
+            discordIntegrationEnabled,
             status.LastError,
             commands
         );

@@ -3,11 +3,16 @@
 ### Get application status
 GET {{baseUrl}}/api/status
 
-### Retry the Discord connection
-POST {{baseUrl}}/api/discord/start
-
 ### Start streaming
+# When the [DISCORD] integration setting is enabled but Discord is unreachable,
+# this returns HTTP 409 with a challenge; answer it via /api/stream/start/confirm.
 POST {{baseUrl}}/api/stream/start
+
+### Answer a stream-start challenge (continue without Discord, or cancel)
+POST {{baseUrl}}/api/stream/start/confirm
+Content-Type: application/json
+
+{ "challengeId": "<challenge-id>", "continue": false }
 
 ### Stop streaming
 POST {{baseUrl}}/api/stream/stop

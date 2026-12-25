@@ -1,21 +1,33 @@
 using OpenCampfire.Core.Abstractions;
-using OpenCampfire.Core.Exceptions;
-
 namespace OpenCampfire.App.Services;
 
-public sealed class OpenCampfireWorker(IOpenCampfire openCampfire, ILogger<OpenCampfireWorker> logger) : BackgroundService
+/// <summary>
+/// Keeps the OpenCampfire core's callback loop alive for the lifetime of the
+/// host. By design the app is idle: it never connects to Discord on startup
+/// and never retries in the background. A Discord connection is attempted
+/// when a stream starts (see the control API's stream-start challenge), so
+/// this worker only drives the core's callback loop while connected.
+/// </summary>
+public sealed class OpenCampfireWorker(
+    IOpenCampfire openCampfire,
+    ILogger<OpenCampfireWorker> logger) : BackgroundService
 {
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    protected override Task ExecuteAsync(CancellationToken stoppingToken) =>
+        RunCallbacksAsync(stoppingToken);
+
+    private async Task RunCallbacksAsync(CancellationToken stoppingToken)
     {
         try
         {
-            await openCampfire.ConnectAsync(stoppingToken);
+            await openCampfire.RunCallbacksAsync(stoppingToken);
         }
-        catch (OpenCampfireConnectionException exception)
+        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
         {
-            logger.LogWarning(exception, "Initial Discord connection failed. OpenCampfire remains available for a retry.");
+            logger.LogInformation("OpenCampfire worker is shutting down.");
         }
-
-        await openCampfire.RunCallbacksAsync(stoppingToken);
+        catch (Exception exception)
+        {
+            logger.LogError(exception, "OpenCampfire callback loop stopped unexpectedly.");
+        }
     }
 }

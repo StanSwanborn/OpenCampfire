@@ -13,6 +13,14 @@ public static class ConfigConstants
     // Discord
     public const string DiscordApplicationId = "OpenCampfire:Discord:ApplicationId";
 
+    /// <summary>
+    /// The persistent per-install Discord integration setting, stored in the
+    /// INI-style OpenCampfire.config next to the executable as:
+    /// [DISCORD]
+    /// integration = true
+    /// </summary>
+    public const string DiscordIntegration = "DISCORD:integration";
+
     // NAT
     public const string NATServers = "OpenCampfire:NAT:NATServers";
 

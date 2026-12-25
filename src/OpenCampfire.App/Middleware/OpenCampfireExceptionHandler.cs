@@ -16,8 +16,8 @@ internal sealed class OpenCampfireExceptionHandler(ILogger<OpenCampfireException
                 "Discord could not connect. Make sure the Discord client is running, then retry."),
             OpenCampfireNotConnectedException => (
                 StatusCodes.Status409Conflict,
-                "Discord not connected",
-                "Connect to Discord before starting a stream."),
+                "Discord integration disabled",
+                "Discord integration is disabled for this OpenCampfire install; it will never connect to Discord."),
             _ => (0, (string?)null, null)
         };
 

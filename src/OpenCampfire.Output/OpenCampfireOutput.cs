@@ -20,14 +20,29 @@ public static class OpenCampfireOutput
         [.. _writers.OfType<FileOutputWriter>().Select(writer => writer.LogPath)];
 
     // ============= OUTPUT WRITE API OPERATIONS =============
-    public static void WriteLine(string message) =>
-        _writers.ForEach(writer => writer.WriteLine(Format(ResolveCallingAssemblyName(), "INFO", message)));
+    // The attribution is resolved eagerly, in the caller's frame, before the
+    // message is fanned out. Resolving it inside a lambda (e.g. List.ForEach)
+    // would attribute the line to the lambda's declaring assembly instead.
+    public static void WriteLine(string message)
+    {
+        string line = Format(ResolveCallingAssemblyName(), "INFO", message);
+        foreach (IOutputWriter writer in _writers)
+            writer.WriteLine(line);
+    }
 
-    public static void WriteErrorLine(string message) =>
-        _writers.ForEach(writer => writer.WriteErrorLine(Format(ResolveCallingAssemblyName(), "ERROR", message)));
+    public static void WriteErrorLine(string message)
+    {
+        string line = Format(ResolveCallingAssemblyName(), "ERROR", message);
+        foreach (IOutputWriter writer in _writers)
+            writer.WriteErrorLine(line);
+    }
 
-    public static void WriteWarningLine(string message) =>
-        _writers.ForEach(writer => writer.WriteWarningLine(Format(ResolveCallingAssemblyName(), "WARN", message)));
+    public static void WriteWarningLine(string message)
+    {
+        string line = Format(ResolveCallingAssemblyName(), "WARN", message);
+        foreach (IOutputWriter writer in _writers)
+            writer.WriteWarningLine(line);
+    }
 
     // ============= PRIVATE IMPLEMENTATION DETAILS =============
     private static string Format(string assemblyName, string severity, string message) =>
@@ -46,6 +61,7 @@ public static class OpenCampfireOutput
                 if (assembly != typeof(OpenCampfireOutput).Assembly)
                     return assembly?.GetName().Name ?? "unknown";
             }
+            
             // Every frame belongs to this assembly; attribute to it by name.
             return Assembly.GetExecutingAssembly().GetName().Name ?? "unknown";
         }

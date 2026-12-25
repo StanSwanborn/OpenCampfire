@@ -13,7 +13,8 @@
 
   <ItemGroup>
     <ProjectReference Include="../OpenCampfire.Core/OpenCampfire.Core.csproj" />
-    <ProjectReference Include="../OpenCampfire.Localhost/OpenCampfire.Localhost.csproj" />
+    <ProjectReference Include="../OpenCampfire.WebApp/OpenCampfire.WebApp.csproj" />
+    <ProjectReference Include="../OpenCampfire.ControlApi/OpenCampfire.ControlApi.csproj" />
   </ItemGroup>
 
 </Project>

@@ -1,7 +1,8 @@
 # OpenCampfire.App
 
 `OpenCampfire.App` is the long-running desktop host. It composes
-`OpenCampfire.Core`, `OpenCampfire.Localhost`, and `OpenCampfire.Output`,
+`OpenCampfire.Core`, `OpenCampfire.WebApp`, `OpenCampfire.ControlApi`, and
+`OpenCampfire.Output`,
 holds the per-user single-instance lock, and hosts the local control API at
 `http://127.0.0.1:46150`.
 

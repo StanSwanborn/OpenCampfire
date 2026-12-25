@@ -3,7 +3,9 @@ using OpenCampfire.Core.Abstractions.Services;
 using OpenCampfire.Core.Abstractions.Stores;
 using Microsoft.Extensions.Configuration;
 using OpenCampfire.Core.Abstractions;
+using OpenCampfire.Core.Models;
 using OpenCampfire.Core.Services;
+using OpenCampfire.Core.Settings;
 using Discord.Social.CSharp.Sdk;
 using OpenCampfire.Core.Options;
 using OpenCampfire.Core.Stores;
@@ -14,6 +16,11 @@ public static class ServiceCollectionExtensions
 {
     public static IServiceCollection AddOpenCampfireCore(this IServiceCollection services, IConfiguration configuration)
     {
+        services.AddSingleton<IAppConfigStore, FileAppConfigStore>();
+        services.AddSingleton<IConfigSettingTemplateProvider, OpenCampfireConfigSettingTemplates>();
+        services.AddSingleton<ConfigSettingService>();
+        services.AddSingleton<OpenCampfireStreamChallengeTracker>();
+
         services.AddOptions<DiscordOptions>()
             .Bind(configuration.GetSection(DiscordOptions.SectionName))
             .Validate(options => options.ApplicationId != 0, "A Discord application ID must be configured.")
@@ -34,12 +41,16 @@ public static class ServiceCollectionExtensions
 
         services.AddSingleton<DiscordClient>();
         services.AddSingleton<IAuthorizationTokenStore, FileAuthorizationTokenStore>();
+        services.AddSingleton<IDiscordProcessDetector, SystemProcessDiscordProcessDetector>();
         services.AddSingleton<IDiscordService, DiscordService>();
         services.AddSingleton<IStreamingService, StreamingService>();
         services.AddSingleton<IOpenCampfire>(serviceProvider => 
             new OpenCampfire(
                 serviceProvider.GetRequiredService<IDiscordService>,
-                serviceProvider.GetRequiredService<IStreamingService>
+                serviceProvider.GetRequiredService<IStreamingService>,
+                serviceProvider.GetRequiredService<IDiscordProcessDetector>(),
+                serviceProvider.GetRequiredService<IAppConfigStore>(),
+                serviceProvider.GetRequiredService<OpenCampfireStreamChallengeTracker>()
             )
         );
 
